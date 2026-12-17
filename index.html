@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>광역상수도 송수관로 사고 시 운영 영향 분석 (가상 관망)</title>
+<style>:root{--bg:#f4f6f9;--card:#fff;--ink:#1f2933;--mut:#66727f;--line:#dde3ea;--acc:#1565c0;--bad:#d63b2f;--ok:#2e9e6b;--warn:#e08a00}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;font-size:14px}
+header{padding:12px 22px 0;background:#0d3b66;color:#fff}
+header h1{margin:0;font-size:19px;font-weight:700}
+header p{margin:4px 0 8px;font-size:12px;opacity:.85}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{border:0;background:rgba(255,255,255,.12);color:#fff;padding:9px 16px;border-radius:8px 8px 0 0;cursor:pointer;font:inherit;font-weight:600}
+nav button.on{background:var(--bg);color:#0d3b66}
+.wrap{max-width:1280px;margin:0 auto;padding:12px 16px 40px}
+.tab{display:none}.tab.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px}
+.ctrl{padding:10px 14px;display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
+.grp{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.grp>b{font-size:12px;color:var(--mut);margin-right:2px}
+button.t{border:1px solid var(--line);background:#fff;padding:6px 11px;border-radius:8px;cursor:pointer;font:inherit;color:var(--ink)}
+button.t:hover{border-color:var(--acc)}
+button.t.on{background:var(--acc);border-color:var(--acc);color:#fff}
+button.t.bad.on{background:var(--bad);border-color:var(--bad)}
+button.t.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+select,input[type=number]{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:#fff}
+input[type=number]{width:110px;text-align:right}
+.time{padding:10px 14px;margin-top:10px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.time input[type=range]{flex:1;min-width:240px}
+.clock{font-size:15px;font-weight:700;min-width:250px}
+.clock small{font-weight:400;color:var(--mut);font-size:12px}
+.panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(560px,1fr));gap:12px;margin-top:10px}
+.panel{padding:10px 12px}
+.panel h2{margin:0 0 4px;font-size:15px;display:flex;align-items:center;gap:8px}
+.badge{font-size:11px;padding:2px 8px;border-radius:99px;color:#fff;background:var(--ok);font-weight:600}
+.badge.bad{background:var(--bad)}.badge.warn{background:var(--warn)}
+svg.sch{width:100%;height:auto;display:block}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:6px}
+.kpi{border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:#fafbfc}
+.kpi span{display:block;font-size:11px;color:var(--mut)}
+.kpi b{font-size:16px}
+.kpi.bad b{color:var(--bad)}.kpi.warn b{color:var(--warn)}.kpi.ok b{color:var(--ok)}
+.kpi small{font-size:11px;color:var(--mut)}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:12px;margin-top:10px}
+.chart{padding:8px 10px}
+.chart h3{margin:0 0 2px;font-size:13px}
+.legend{font-size:11px;color:var(--mut);display:flex;gap:12px;flex-wrap:wrap;margin-top:2px}
+.legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:4px}
+.note{margin-top:10px;padding:12px 16px;font-size:13px;color:#3b4652;line-height:1.65}
+.note h3{margin:0 0 6px;font-size:15px;color:#0d3b66}
+.note h4{margin:12px 0 4px;font-size:13px}
+table.g{border-collapse:collapse;margin:6px 0;width:100%}
+table.g td,table.g th{border:1px solid var(--line);padding:4px 9px;text-align:right;font-size:12.5px}
+table.g td:first-child,table.g th:first-child{text-align:left}
+table.g th{background:#f1f4f8;text-align:center}
+table.g tr.sep td{background:#f7f9fb;font-weight:700;text-align:left}
+.pass{color:var(--ok);font-weight:700}.fail{color:var(--bad);font-weight:700}.na{color:var(--mut)}
+.msg{margin:8px 0;padding:8px 12px;border-radius:8px;background:#fff4e5;border:1px solid #ffd9a8;font-size:13px}
+.msg.ok{background:#e9f6ef;border-color:#b9e0cb}
+.msg.bad{background:#fdeceb;border-color:#f3b8b3}
+.frm td{padding:4px 8px;border:0}
+.frm td:first-child{text-align:left;font-weight:600}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0}
+code{background:#eef2f6;padding:1px 5px;border-radius:4px;font-size:12px}
+pre{background:#0f1b2a;color:#d7e6f7;padding:10px 12px;border-radius:8px;overflow:auto;font-size:12.5px;line-height:1.5}
+.eq{font-family:Consolas,monospace;background:#f1f4f8;padding:6px 10px;border-radius:6px;margin:4px 0;display:block;font-size:12.5px}
+@media(max-width:700px){.kpis{grid-template-columns:repeat(2,1fr)}.panels{grid-template-columns:1fr}}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}
+.kpi b{font-size:15px}
+.kpi small{display:block}
+body.hudmode{background:#050f1d}
+.hud .wrap{}
+#tab-sim.hud .card{background:linear-gradient(180deg,#0e2447,#0a1a34);border-color:#1f5290;color:#dbe9ff}
+#tab-sim.hud .panel{box-shadow:inset 0 0 26px rgba(50,130,255,.10)}
+#tab-sim.hud .kpi{background:#0a2142;border-color:#1f5290}
+#tab-sim.hud .kpi span,#tab-sim.hud .kpi small,#tab-sim.hud .legend,#tab-sim.hud .grp>b,#tab-sim.hud .clock small,#tab-sim.hud .note{color:#8fb4e8}
+#tab-sim.hud .chart h3,#tab-sim.hud .panel h2{color:#e6f0ff}
+#tab-sim.hud button.t{background:#0a2142;color:#cfe3ff;border-color:#2a5d9a}
+#tab-sim.hud button.t:hover{border-color:#6db1ff}
+#tab-sim.hud button.t.on{background:#1e6fe0;border-color:#7bbcff;color:#fff}
+#tab-sim.hud button.t.bad.on{background:#d63b2f;border-color:#ff8b82}
+#tab-sim.hud select{background:#0a2142;color:#cfe3ff;border-color:#2a5d9a}
+#tab-sim.hud .kpi.ok b{color:#4fe3a1}#tab-sim.hud .kpi.warn b{color:#ffb84d}#tab-sim.hud .kpi.bad b{color:#ff6b61}
+#tab-sim.hud .kpi b{color:#e6f0ff}
+.hourtbl{max-height:420px;overflow:auto;border:1px solid var(--line);display:inline-block}
+.hourtbl table{border-collapse:collapse}
+.hourtbl th{position:sticky;top:0;background:#f1f4f8;z-index:1}
+.hourtbl td,.hourtbl th{border:1px solid var(--line);padding:2px 6px;font-size:12.5px;text-align:right}
+.hourtbl input{width:92px;border:0;text-align:right;padding:3px 4px;font:inherit}
+.hourtbl input:focus{outline:2px solid var(--acc)}
+.two{display:flex;gap:22px;flex-wrap:wrap}
+.kpis{grid-template-columns:repeat(2,1fr)!important}
+.kpi.big{padding:10px 12px}.kpi.big span{font-size:13px}.kpi.big b{font-size:28px;display:block;margin:2px 0}.kpi.big small{font-size:12px}
+.kpi b{font-size:20px}
+
+.surge{margin-top:10px}.surge h3{margin:0 0 8px;font-size:15px}.surge h3 small{font-weight:400;font-size:11px;color:var(--mut)}
+.surge table{width:100%;border-collapse:collapse;font-size:13px}.surge th,.surge td{border:1px solid var(--line);padding:5px 8px;text-align:right}.surge th:first-child,.surge td:first-child{text-align:left}
+.surge td.warnc b{color:#e08a00}.surge td.fail b{color:#d63b2f}
+#tab-sim.hud .surge{background:#0a1d3d;border-color:#1f5290;color:#dbe9ff}#tab-sim.hud .surge th{background:#0f2b57;color:#a9c8f2;border-color:#1f5290}#tab-sim.hud .surge td{border-color:#1f5290}
+#tab-sim.hud .surge td.warnc b{color:#ffb84d}#tab-sim.hud .surge td.fail b{color:#ff6b61}#tab-sim.hud .surge .msg{background:#0f2b57;color:#cfe3ff;border-color:#1f5290}
+.surge{padding:12px 14px}
+.kpis{grid-template-columns:repeat(6,1fr)!important}.kpi.big{grid-column:span 2}.kpi.half{grid-column:span 3}.kpi.big b{font-size:22px}
+
+.surge tr.hlrow{cursor:pointer}.surge tr.hlrow:hover td{background:#173b73}.surge tr.hlrow.pinned td{background:#5a4a00;color:#fff3b0}
+.surge .hint{font-size:12px;color:#ffe14d;margin:0 0 6px}
+</style></head><body>
+<header>
+  <h1>광역상수도 송수관로 사고 시 운영 영향 분석</h1>
+  <p>가상 관망 · 48시간·10분 단위 해석 · 송수펌프·배수지·사고 구간 밸브 폐쇄 비교 (발표용 시연 프로그램)</p>
+  <nav id="nav">
+    <button data-tab="sim" class="on">① 시뮬레이션</button>
+    <button data-tab="input">② 급수·시간별 입력</button>
+    <button data-tab="fac">③ 관로·배수지</button>
+    <button data-tab="pump">④ 송수펌프</button>
+    <button data-tab="cmp">⑤ 비교표</button>
+    <button data-tab="ver">⑥ 수리계산·교차검증</button>
+  </nav>
+</header>
+<div class="wrap">
+
+<div class="tab on hud" id="tab-sim">
+  <div class="card ctrl">
+    <div class="grp"><b>1일차</b><button class="t on" data-day1="weekday">평일</button><button class="t" data-day1="weekend">주말</button></div>
+    <div class="grp"><b>2일차</b><button class="t on" data-day2="weekday">평일</button><button class="t" data-day2="weekend">주말</button></div>
+    <div class="grp"><b>수요 배율</b><button class="t" data-scale="0.8">80%</button><button class="t on" data-scale="1.0">100%</button><button class="t" data-scale="1.2">120%</button></div>
+    <div class="grp"><b>사고 발생 시각 (= 시작)</b><select id="startHour"></select></div>
+    <div class="grp"><b>사고 구간 (양쪽 밸브 폐쇄 · 중복 선택 가능)</b>
+      <button class="t bad on" data-iso="A1">A-1</button><button class="t bad" data-iso="A2">A-2</button><button class="t bad" data-iso="A3">A-3</button>
+      <button class="t bad" data-iso="B1">B-1</button><button class="t bad" data-iso="B2A">B-2a</button><button class="t bad" data-iso="B2B">B-2b</button><button class="t bad" data-iso="B3">B-3</button></div>
+    <div class="grp"><b>복구(밸브 개방) 시점</b><select id="openE"></select></div>
+    <div class="grp"><b>관 표시값</b><button class="t on" data-metric="q">유량 m³/h</button><button class="t" data-metric="v">유속 m/s</button><button class="t" data-metric="p">압력 kg/cm²</button><button class="t" data-metric="d">제원 (연장·관경)</button></div>
+  </div>
+  <div class="card time">
+    <button class="t" id="play">▶ 재생</button>
+    <div class="grp"><b>배속</b><button class="t" data-speed="0.25">0.25×</button><button class="t" data-speed="0.5">0.5×</button><button class="t on" data-speed="1">1×</button><button class="t" data-speed="2">2×</button><button class="t" data-speed="4">4×</button></div>
+    <input type="range" id="step" min="0" max="287" value="0" step="1">
+    <div class="clock" id="clock"></div>
+  </div>
+  <div class="panels">
+    <div class="card panel"><h2>① 정상 운영 <span class="badge" id="b0">정상</span></h2><svg class="sch" id="svg0" viewBox="0 0 1000 540"></svg><div class="kpis" id="k0"></div></div>
+    <div class="card panel"><h2>② 사고 구간 격리 <span class="badge bad" id="b1"></span></h2><svg class="sch" id="svg1" viewBox="0 0 1000 540"></svg><div class="kpis" id="k1"></div></div>
+  </div>
+  <div class="card surge" id="surge"></div>
+  <div class="card note" style="margin-top:10px;padding:6px 14px">
+    <b>관로 색 = 유속</b> &nbsp;<span style="color:#2e9e6b">■</span> 0.8 m/s 미만 &nbsp;<span style="color:#8cb43c">■</span> 1.2 미만 &nbsp;<span style="color:#e6a817">■</span> 1.6 미만 &nbsp;<span style="color:#e8731a">■</span> 2.0 미만 &nbsp;<span style="color:#d63b2f">■</span> 2.0 이상 &nbsp;|&nbsp;
+    선 굵기 = 유량, 삼각형 = 흐름 방향, 회색 점선 = 격리된 구간, 접속점 숫자 = 압력(kg/cm²), 배수지 눈금 = LWL·HWL
+  </div>
+  <div class="charts">
+    <div class="card chart"><h3>수요(합계)와 가압장 송수량 (m³/h)</h3><svg id="c0" viewBox="0 0 400 190" style="width:100%"></svg>
+      <div class="legend"><span><i style="background:#9aa5b1"></i>수요</span><span><i style="background:#2e9e6b"></i>송수량(정상)</span><span><i style="background:#d63b2f"></i>송수량(사고)</span></div></div>
+    <div class="card chart"><h3>C지자체 배수지 수위 (EL.m)</h3><svg id="c5" viewBox="0 0 400 190" style="width:100%"></svg>
+      <div class="legend"><span><i style="background:#2e9e6b"></i>정상</span><span><i style="background:#d63b2f"></i>사고</span><span>점선: HWL·LWL</span></div></div>
+    <div class="card chart"><h3>B지자체 배수지 수위 (EL.m)</h3><svg id="c1" viewBox="0 0 400 190" style="width:100%"></svg>
+      <div class="legend"><span><i style="background:#2e9e6b"></i>정상</span><span><i style="background:#d63b2f"></i>사고</span><span>점선: HWL·LWL</span></div></div>
+    <div class="card chart"><h3>A지자체 배수지 수위 (EL.m)</h3><svg id="c4" viewBox="0 0 400 190" style="width:100%"></svg>
+      <div class="legend"><span><i style="background:#2e9e6b"></i>정상</span><span><i style="background:#d63b2f"></i>사고</span><span>점선: HWL·LWL</span></div></div>
+    <div class="card chart"><h3>수요 충족률 (%)</h3><svg id="c2" viewBox="0 0 400 190" style="width:100%"></svg>
+      <div class="legend"><span><i style="background:#2e9e6b"></i>정상</span><span><i style="background:#d63b2f"></i>사고</span></div></div>
+    <div class="card chart"><h3>지자체 수요처 최소 압력 (kg/cm²)</h3><svg id="c3" viewBox="0 0 400 190" style="width:100%"></svg>
+      <div class="legend"><span><i style="background:#2e9e6b"></i>정상</span><span><i style="background:#d63b2f"></i>사고</span></div></div>
+  </div>
+</div>
+
+<div class="tab" id="tab-input">
+  <div class="card note" style="margin-top:0">
+    <h3>급수인구와 시간별 평균 공급·유출량</h3>
+    값을 바꾸면 시뮬레이션이 바로 다시 계산됩니다. <b>[저장]</b>을 눌러야 이 브라우저에 남습니다. 모든 값은 <b>임시값</b>입니다.
+    <h4>급수인구</h4>
+    <div class="row">A지자체 <input type="number" id="in-popA" min="0" step="1000"> 명 &nbsp; B지자체 <input type="number" id="in-popB" min="0" step="1000"> 명 &nbsp; C지자체 <input type="number" id="in-popC" min="0" step="1000"> 명 &nbsp; 1인 1일 급수량 <input type="number" id="in-lpcd" min="0" step="10"> L/인·일 (임시값)
+      <button class="t" id="btn-fillpop">급수인구로 시간별 값 채우기</button></div>
+    <div id="popinfo" style="color:var(--mut)"></div>
+    <h4>시간별 3개월 평균 (평일 기준, m³/h)</h4>
+    <div class="row"><button class="t" id="btn-pat">CSV 패턴 모양으로 다시 채우기</button><small>표 칸에 엑셀 값을 붙여넣어도 됩니다(세로 24칸).</small></div>
+    <div class="hourtbl"><table id="hourtbl"></table></div>
+    <div id="balance" class="msg ok"></div>
+    <div class="row">
+      <button class="t pri" id="btn-save">저장</button>
+      <button class="t" id="btn-reset">임시값으로 되돌리기</button>
+      <button class="t" id="btn-export">파일로 내보내기</button>
+      <label class="t" style="cursor:pointer">파일 불러오기<input type="file" id="file-import" accept=".json" style="display:none"></label>
+      <span id="savestat" style="color:var(--mut)"></span>
+    </div>
+    <h4>계산에 쓰이는 방식</h4>
+    시간별 입력은 <b>평일 기준</b>이며, 주말은 CSV에서 분석한 시간대별 주말/평일 비율을 곱합니다. 시간별 값은 10분 간격으로 직선 보간합니다(10분 단위 실측 자료가 아닌 보간값). 송수량은 계산으로 구해지는 값이라 <b>참고값</b>이고 A+B 입력 합계와 맞는지만 확인합니다. 급수인구는 화면 표시와 <b>공급 부족 인구 추정</b>(인구 × 부족률)에 쓰입니다.
+  </div>
+</div>
+
+<div class="tab" id="tab-fac">
+  <div class="card note" style="margin-top:0">
+    <h3>배수지 제원 (임시값)</h3>
+    <table class="g frm" style="width:auto" id="tanktbl"></table>
+    <div id="tankinfo" class="msg"></div>
+    <h3 style="margin-top:14px">관로 제원 (구간별 임의값)</h3>
+    <table class="g frm" style="width:auto" id="pipetbl"></table>
+    <div class="msg">관로 손실은 <b>마찰손실(Hazen-Williams)</b>과 <b>부차손실(K·v²/2g)</b>을 모두 계산합니다. K는 구간 안의 밸브·굴곡부를 합친 값(임시 2.0)입니다. 연장·관경·C·K를 바꾸면 압력과 유량이 바로 달라집니다.</div>
+    <div class="row"><button class="t pri" id="btn-save3">저장</button><span id="savestat3" style="color:var(--mut)"></span></div>
+    <h4>접속점 지반고 (고정값)</h4><div id="elevinfo"></div>
+  </div>
+</div>
+
+<div class="tab" id="tab-pump">
+  <div class="card note" style="margin-top:0">
+    <h3>송수펌프 운전 대수</h3>
+    <div class="row">주간(06~22시) <select id="pd"></select> 대 &nbsp;&nbsp; 야간(22~06시) <select id="pn"></select> 대 &nbsp;&nbsp;<button class="t pri" id="btn-save2">저장</button> <span id="savestat2" style="color:var(--mut)"></span></div>
+    <div class="msg">펌프곡선은 <b>가정값</b>입니다(실제 펌프 제원 아님). 동일 펌프를 병렬로 운전하며, 1대 곡선은 H = H0 − k·Q² (Q: m³/s)입니다.</div>
+    <table class="g frm" style="width:auto">
+      <tr><td>흡입측 수위(가압장 흡입정 수두) Hs</td><td><input type="number" id="in-Hs" step="1"> m</td></tr>
+      <tr><td>1대 차단양정 H0</td><td><input type="number" id="in-H0" step="1"> m</td></tr>
+      <tr><td>곡선 계수 k</td><td><input type="number" id="in-k" step="10"> s²/m⁵</td></tr>
+    </table>
+    <div id="pumpinfo" style="margin-top:6px"></div>
+    <svg id="cp" viewBox="0 0 700 300" style="width:100%;max-width:780px;margin-top:8px"></svg>
+    <div class="legend"><span><i style="background:#1565c0"></i>1대</span><span><i style="background:#2e9e6b"></i>2대</span><span><i style="background:#e08a00"></i>3대</span><span><i style="background:#7b3fb3"></i>4대</span><span><i style="background:#d63b2f;height:8px;width:8px"></i>선택한 시각 정상 운영 운전점</span></div>
+  </div>
+</div>
+
+<div class="tab" id="tab-cmp"><div class="card note" style="margin-top:0" id="cmpbox"></div></div>
+<div class="tab" id="tab-ver"><div class="card note" style="margin-top:0" id="verbox"></div></div>
+
+</div>
+
+<script>
+// ===== 수리해석기 v3 (브라우저/노드 공용) =====
+const NEXP = 1.852, GRAV = 9.80665, PREQ = 15;
+const FREE = ["J1","JA1","JA2","JB1","JBM","JB2","JD1","JD2","JD3"];
+const TKS = ["TA","TM","T1"];                       // TA: A지자체 배수지, T1: B지자체 배수지(송수관 종점)
+const TOPO = {A1:["J1","JA1"],A2:["JA1","JA2"],A3:["JA2","T1"],B1:["J1","JB1"],B2A:["JB1","JBM"],B2B:["JBM","JB2"],B3:["JB2","T1"],C:["JA2","JB2"],BR:["JA1","TA"],OA:["TA","JD1"],O1:["T1","JD2"],BM:["JBM","TM"],OC:["TM","JD3"]};
+const LNAMES = Object.keys(TOPO);
+const NODE_ELEV = {J1:40, JA1:45, JA2:55, JB1:45, JBM:50, JB2:55, JD1:40, JD2:45, JD3:48};
+function qOfDh(dh, r, km){
+  const e = 1e-3, a = Math.sqrt(dh*dh + e*e); let q;
+  if (!(km > 0)) q = Math.pow(a / r, 1 / NEXP);
+  else {
+    q = Math.min(Math.pow(a / r, 1 / NEXP), Math.sqrt(a / km));
+    for (let i = 0; i < 40; i++){
+      const f = r * Math.pow(q, NEXP) + km * q * q - a, df = NEXP * r * Math.pow(q, NEXP - 1) + 2 * km * q;
+      const qn = Math.max(q - f / df, 1e-14); if (Math.abs(qn - q) < 1e-14) { q = qn; break; } q = qn;
+    }
+  }
+  return q * dh / a;
+}
+// 압력의존 수요율: P>=1.5 m 에서는 sqrt(P/15) (EPANET PDA와 같은 식), 그보다 낮은 구간은 기울기가 유한한 2차식으로 이어 수렴을 돕는다
+const PD0 = 1.5, PDB = (Math.sqrt(PD0 / PREQ) - PD0 * 0.5 / Math.sqrt(PREQ * PD0)) / (PD0 * PD0 - 2 * PD0 * PD0), PDA = 0.5 / Math.sqrt(PREQ * PD0) - 2 * PDB * PD0;
+function pddFrac(p){ const d = 0.01, ps = 0.5 * (p + Math.sqrt(p*p + d*d)); if (ps >= PREQ) return 1; if (ps >= PD0) return Math.sqrt(ps / PREQ); return PDA * ps + PDB * ps * ps; }
+function sqrtLin(x, x0){ if (x >= x0) return Math.sqrt(x); const b = -0.5 / Math.pow(x0, 1.5), a = 0.5 / Math.sqrt(x0) - 2 * b * x0; return a * x + b * x * x; }
+function pumpQ(hJ1, n, P){
+  if (n <= 0) return 0;
+  const x = P.Hs + P.H0 - hJ1, d = 1e-3, xs = 0.5 * (x + Math.sqrt(x*x + d*d));
+  return n * sqrtLin(xs, 2) / Math.sqrt(P.k);   // 차단수두 2 m 이내는 기울기가 유한하도록 2차식으로 이음(수렴용)
+}
+function pumpHead(Q, n, P){ return n <= 0 ? NaN : P.Hs + P.H0 - P.k * (Q/n) * (Q/n); }
+// net: {pipes:{name:{L(m),D(m),C,K}}, tanks:{TA:{bot,lwl,hwl,dia}, T1:{...}}}
+function prep(net){
+  const R = {}, KM = {}, AR = {}, CV = {};
+  for (const k of LNAMES){ const p = net.pipes[k]; R[k] = 10.67 * p.L / (Math.pow(p.C, NEXP) * Math.pow(p.D, 4.87)); CV[k] = !!p.cv; AR[k] = Math.PI * p.D * p.D / 4; KM[k] = (p.K || 0) / (2 * GRAV * AR[k] * AR[k]); }
+  const T = {}; for (const t of TKS){ const q = net.tanks[t]; T[t] = {bot: q.bot, min: q.lwl - q.bot, max: q.hwl - q.bot, area: Math.PI * q.dia * q.dia / 4}; }
+  AR.PS = Math.PI * 0.8 * 0.8 / 4;
+  return {R, KM, AR, T, CV};
+}
+function pipeQ(dh, k, PP){ const q = qOfDh(dh, PP.R[k], PP.KM[k]); return PP.CV[k] ? 0.5 * (q + Math.sqrt(q*q + 1e-8)) : q; }
+function solveLinear(A, b){
+  const n = b.length, M = A.map((r,i) => r.concat([b[i]]));
+  for (let i = 0; i < n; i++){
+    let p = i; for (let r = i+1; r < n; r++) if (Math.abs(M[r][i]) > Math.abs(M[p][i])) p = r;
+    [M[i], M[p]] = [M[p], M[i]]; const d = M[i][i] || 1e-30;
+    for (let r = i+1; r < n; r++){ const f = M[r][i] / d; for (let c = i; c <= n; c++) M[r][c] -= f * M[i][c]; }
+  }
+  const x = new Array(n).fill(0);
+  for (let i = n-1; i >= 0; i--){ let s = M[i][n]; for (let c = i+1; c < n; c++) s -= M[i][c] * x[c]; x[i] = s / (M[i][i] || 1e-30); }
+  return x;
+}
+// freeT: 수위를 고정하지 않고 수두를 미지수로 두는 배수지(가득/빈 상태) 집합
+let CNT = {once:0,resid:0};
+function solveOnce(x0, tankHead, freeT, closed, dem, nPump, P, PP){
+  CNT.once++; const unk = FREE.concat(TKS.filter(t => freeT.has(t)));
+  function heads(x){ const h = {}; unk.forEach((n,i) => h[n] = x[i]); for (const t of TKS) if (!freeT.has(t)) h[t] = tankHead[t]; return h; }
+  function resid(x){
+    CNT.resid++; const h = heads(x), net = {}; unk.forEach(n => net[n] = 0);
+    net.J1 += pumpQ(h.J1, nPump, P);
+    for (const k of LNAMES){
+      if (closed.has(k)) continue;
+      const [a,b] = TOPO[k], q = pipeQ(h[a]-h[b], k, PP);
+      if (a in net) net[a] -= q; if (b in net) net[b] += q;
+    }
+    net.JD1 -= dem.JD1 * pddFrac(h.JD1 - NODE_ELEV.JD1);
+    net.JD2 -= dem.JD2 * pddFrac(h.JD2 - NODE_ELEV.JD2);
+    net.JD3 -= dem.JD3 * pddFrac(h.JD3 - NODE_ELEV.JD3);
+    for (const n of unk) net[n] -= C0 * (h[n] - ref(n));
+    return unk.map(n => net[n]);
+  }
+  const idx = {}; unk.forEach((nm, i) => idx[nm] = i);
+  const C0 = 1e-9, ref = n => n in NODE_ELEV ? NODE_ELEV[n] + 30 : tankHead[n];  // 어디에도 연결되지 않아 떠 있는 구간의 수두가 발산하지 않도록 거는 아주 약한 고정(누설 1e-9 m3/s/m)
+  function dpipe(dh, k){ // 관 유량 q(dh)와 미분 dq/d(dh) (qOfDh와 같은 평활화)
+    const e = 1e-3, a = Math.sqrt(dh*dh + e*e), r = PP.R[k], km = PP.KM[k]; let Q;
+    if (!(km > 0)) Q = Math.pow(a / r, 1 / NEXP);
+    else { Q = Math.min(Math.pow(a / r, 1 / NEXP), Math.sqrt(a / km)); for (let i = 0; i < 40; i++){ const f = r * Math.pow(Q, NEXP) + km * Q * Q - a, df = NEXP * r * Math.pow(Q, NEXP - 1) + 2 * km * Q; const qn = Math.max(Q - f / df, 1e-14); if (Math.abs(qn - Q) < 1e-14){ Q = qn; break; } Q = qn; } }
+    const dQ = 1 / (NEXP * r * Math.pow(Q, NEXP - 1) + 2 * km * Q), q = Q * dh / a, g = Q * e * e / (a*a*a) + dh * dh / (a*a) * dQ;
+    if (PP.CV[k]){ const sq = Math.sqrt(q*q + 1e-8); return [0.5 * (q + sq), g * 0.5 * (1 + q / sq)]; }
+    return [q, g];
+  }
+  function analytic(x){
+    const h = heads(x), n = unk.length, A = []; for (let i = 0; i < n; i++) A.push(new Array(n).fill(0));
+    for (const k of LNAMES){
+      if (closed.has(k)) continue;
+      const [a, b] = TOPO[k], d = dpipe(h[a] - h[b], k), g = d[1], ia = idx[a], ib = idx[b];
+      if (ia !== undefined){ A[ia][ia] -= g; if (ib !== undefined) A[ia][ib] += g; }
+      if (ib !== undefined){ A[ib][ib] -= g; if (ia !== undefined) A[ib][ia] += g; }
+    }
+    for (let i = 0; i < n; i++) A[i][i] -= C0;
+    const e = 1e-6;
+    if (nPump > 0) A[idx.J1][idx.J1] += (pumpQ(h.J1 + e, nPump, P) - pumpQ(h.J1 - e, nPump, P)) / (2 * e);
+    for (const nd of ["JD1", "JD2", "JD3"]) A[idx[nd]][idx[nd]] -= dem[nd] * (pddFrac(h[nd] - NODE_ELEV[nd] + e) - pddFrac(h[nd] - NODE_ELEV[nd] - e)) / (2 * e);
+    return A;
+  }
+  let x = x0.slice(), F = resid(x), lam = 1e-3;
+  const nrm = v => Math.max.apply(null, v.map(Math.abs));
+  for (let it = 0; it < 80; it++){
+    if (nrm(F) < 1e-9) break;
+    const n = x.length, A = analytic(x);
+    let improved = false;
+    { // 1) 뉴턴 직접법 + 후퇴 탐색(대부분 여기서 끝남)
+      const dxN = solveLinear(A.map(r => r.slice()), F.map(v => -v));
+      if (dxN.every(isFinite)){
+        let t = 1;
+        for (let b = 0; b < 7; b++, t /= 2){
+          const x2 = x.map((v,i) => v + t * Math.max(-60, Math.min(60, dxN[i]))), F2 = resid(x2);
+          if (nrm(F2) < nrm(F)){ x = x2; F = F2; improved = true; break; }
+        }
+      }
+    }
+    if (!improved) for (let tr = 0; tr < 12; tr++){
+      const JTJ = [], g = [];
+      for (let i = 0; i < n; i++){ JTJ.push([]); let gi = 0; for (let j = 0; j < n; j++){ let s = 0; for (let m = 0; m < n; m++) s += A[m][i] * A[m][j]; JTJ[i].push(s + (i === j ? lam : 0)); } for (let m = 0; m < n; m++) gi += A[m][i] * F[m]; g.push(-gi); }
+      const dx = solveLinear(JTJ, g), x2 = x.map((v,i) => v + Math.max(-40, Math.min(40, dx[i]))), F2 = resid(x2);
+      if (nrm(F2) < nrm(F)){ x = x2; F = F2; lam = Math.max(lam / 5, 1e-12); improved = true; break; }
+      lam *= 8;
+    }
+    if (!improved) break;
+  }
+  const h = heads(x), flows = {};
+  for (const k of LNAMES) flows[k] = closed.has(k) ? 0 : pipeQ(h[TOPO[k][0]] - h[TOPO[k][1]], k, PP);
+  flows.PS = pumpQ(h.J1, nPump, P);
+  const got = {JD1: dem.JD1 * pddFrac(h.JD1 - NODE_ELEV.JD1), JD2: dem.JD2 * pddFrac(h.JD2 - NODE_ELEV.JD2), JD3: dem.JD3 * pddFrac(h.JD3 - NODE_ELEV.JD3)};
+  const qnet = {T1: flows.A3 + flows.B3 - flows.O1, TA: flows.BR - flows.OA, TM: flows.BM - flows.OC};
+  return {x: x.slice(0, unk.length), unk, h, flows, got, qnet, res: nrm(F)};
+}
+function solveState(x0, tankHead, freeT, closed, dem, nPump, P, PP){
+  let best = solveOnce(x0, tankHead, freeT, closed, dem, nPump, P, PP);
+  if (best.res < 1e-6) return best;
+  const nFree = FREE.length + TKS.filter(t => freeT.has(t)).length;
+  for (const base of [60, 110, 160, 30]){
+    const g = []; for (let i = 0; i < nFree; i++) g.push(i < FREE.length ? base : tankHead[TKS.filter(t => freeT.has(t))[i - FREE.length]]);
+    const s2 = solveOnce(g, tankHead, freeT, closed, dem, nPump, P, PP);
+    if (s2.res < best.res) best = s2; if (best.res < 1e-6) break;
+  }
+  return best;
+}
+// cfg: dem1[],dem2[] (m3/s), pumps[], P, net, L0:{TA,T1}(바닥 기준 수위 m), closed, closeStep, openStep(null 가능), dt
+function simulate(cfg){
+  const dt = cfg.dt || 600, n = cfg.dem1.length, PP = prep(cfg.net), T = PP.T;
+  const lv = {}; for (const t of TKS) lv[t] = Math.min(Math.max(cfg.L0[t], T[t].min), T[t].max); if (false) for (const t of TKS) lv[t] = Math.min(Math.max(lv[t], T[t].min), T[t].max);
+  let x = FREE.map(() => 120), maxres = 0; const rec = [];
+  for (let k = 0; k < n; k++){
+    const isClosed = cfg.closed && [].concat(cfg.closed).length > 0 && k >= cfg.closeStep && (cfg.openStep == null || k < cfg.openStep);
+    const closed = isClosed ? new Set([].concat(cfg.closed)) : new Set();
+    const dem = {JD1: cfg.dem1[k], JD2: cfg.dem2[k], JD3: cfg.dem3[k]}, np = cfg.pumps[k];
+    const th = {}; for (const t of TKS) th[t] = T[t].bot + lv[t];
+    const freeT = new Set(); let s = null, guess = x.slice(), flag = {};
+    for (let it = 0; it < 8; it++){
+      s = solveState(guess, th, freeT, closed, dem, np, cfg.P, PP);
+      let changed = false;
+      for (const t of TKS){
+        if (freeT.has(t)) continue;
+        if (lv[t] >= T[t].max - 1e-9 && s.qnet[t] > 0){ freeT.add(t); flag[t] = "full"; changed = true; }
+        else if (lv[t] <= T[t].min + 1e-9 && s.qnet[t] < 0){ freeT.add(t); flag[t] = "empty"; changed = true; }
+      }
+      if (!changed) break;
+      guess = s.x.slice(0, FREE.length); for (const t of TKS) if (freeT.has(t)) guess.push(th[t]);
+    }
+    for (const t of freeT) s.qnet[t] = 0;
+    x = s.x.slice(0, FREE.length); maxres = Math.max(maxres, s.res);
+    const q = {}, v = {}, p = {};
+    for (const nm of LNAMES.concat(["PS"])){ q[nm] = s.flows[nm] * 3600; v[nm] = Math.abs(s.flows[nm]) / PP.AR[nm]; }
+    for (const nm of FREE) p[nm] = s.h[nm] - NODE_ELEV[nm];
+    for (const t of TKS) p[t] = s.h[t] - T[t].bot;
+    const blk = {}; for (const nm of LNAMES) blk[nm] = !!(PP.CV[nm] && !closed.has(nm) && qOfDh(s.h[TOPO[nm][0]] - s.h[TOPO[nm][1]], PP.R[nm], PP.KM[nm]) < -5e-4);
+    rec.push({k, blk, res: s.res, lvl: lv.T1, lvlA: lv.TA, lvlM: lv.TM, q, v, p, d1: [dem.JD1*3600, s.got.JD1*3600], d2: [dem.JD2*3600, s.got.JD2*3600], d3: [dem.JD3*3600, s.got.JD3*3600],
+      qnetB: s.qnet.T1 * 3600, qnetA: s.qnet.TA * 3600, qnetM: s.qnet.TM * 3600, np, flagB: flag.T1 || "", flagA: flag.TA || "", flagM: flag.TM || "", headJ1: s.h.J1,
+      mb: (s.flows.PS - s.got.JD1 - s.got.JD2 - s.got.JD3 - s.qnet.T1 - s.qnet.TA - s.qnet.TM) * 3600});
+    for (const t of TKS) lv[t] = Math.min(Math.max(lv[t] + s.qnet[t] * dt / T[t].area, T[t].min), T[t].max);
+  }
+  return {rec, maxres, PP};
+}
+if (false) module.exports = {CNT, simulate, solveState, qOfDh, pddFrac, pumpQ, pumpHead, prep, FREE, TKS, TOPO, LNAMES, NODE_ELEV};
+
+// ===== 화면·입력·비교 (v3) =====
+const D = {"pattern": {"weekday": {"mean": [2788.0, 2612.0, 2482.0, 2491.0, 2641.0, 3125.0, 3907.0, 4777.0, 5217.0, 4879.0, 4493.0, 4324.0, 4207.0, 4097.0, 4000.0, 4027.0, 4149.0, 4565.0, 5110.0, 5341.0, 5121.0, 4585.0, 3778.0, 3102.0]}, "weekend": {"mean": [3006.0, 2904.0, 2828.0, 2855.0, 2928.0, 3201.0, 3666.0, 4167.0, 4313.0, 4126.0, 3912.0, 3852.0, 3823.0, 3668.0, 3684.0, 3682.0, 3801.0, 3995.0, 4310.0, 4505.0, 4309.0, 3990.0, 3558.0, 3200.0]}}};
+const $ = id => document.getElementById(id);
+const KGCM = 10.0, NSTEP = 288, DT = 600;
+const WD = D.pattern.weekday.mean, WE = D.pattern.weekend.mean;
+function mean(a){ return a.reduce((x,y) => x + y, 0) / a.length; }
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+const WDN = WD.map(v => v / mean(WD));
+function defaultCfg(){
+  const A = WDN.map(v => Math.round(550 * v)), B = WDN.map(v => Math.round(687.5 * v)), Cc = WDN.map(v => Math.round(412.5 * v));
+  return {pop:{A:40000,B:50000,C:30000}, lpcd:330, A, B, C: Cc, sup: A.map((v,i) => v + B[i] + Cc[i]),
+    tanks:{TA:{bot:85,lwl:86,hwl:93,dia:32,init:92}, TM:{bot:88,lwl:89,hwl:96,dia:30,init:95}, T1:{bot:95,lwl:96,hwl:103,dia:30,init:101}},
+    pipes:{A1:{L:10,D:700,C:130,K:2,cv:true},A2:{L:20,D:700,C:130,K:2,cv:true},A3:{L:15,D:700,C:130,K:2,cv:true},B1:{L:10,D:700,C:130,K:2,cv:true},B2A:{L:10,D:700,C:130,K:2,cv:true},B2B:{L:10,D:700,C:130,K:2,cv:true},BM:{L:0.5,D:400,C:130,K:2},OC:{L:0.5,D:400,C:130,K:2},B3:{L:15,D:700,C:130,K:2,cv:true},
+      C:{L:0.5,D:500,C:130,K:2},BR:{L:3,D:500,C:130,K:2},OA:{L:0.5,D:450,C:130,K:2},O1:{L:0.5,D:450,C:130,K:2}},
+    pumpsD:3, pumpsN:2, pump:{Hs:22,H0:145,k:1429}};
+}
+const DEFAULTS = defaultCfg();
+const POS = {R1:[62,245],J1:[160,245],JA1:[345,165],JA2:[565,165],JB1:[345,365],JB2:[565,365],JBM:[455,365],TM:[455,462],JD3:[730,462],TA:[345,78],JD1:[640,72],T1:[790,245],JD2:[935,245]};
+const LKS = ["A1","A2","A3","B1","B2A","B2B","B3","C","BR","OA","O1","BM","OC"];
+const LBL = {PS:"송수",A1:"A-1",A2:"A-2",A3:"A-3",B1:"B-1",B2A:"B-2a",B2B:"B-2b",B3:"B-3",C:"연결관",BR:"분기",OA:"A유출",O1:"B유출",BM:"C분기",OC:"C유출"};
+const LOFF = {A1:[-8,-16],A2:[0,-16],A3:[-36,-14],B1:[-8,30],B2A:[-22,30],B2B:[22,30],B3:[-36,32],BM:[48,14],OC:[-42,24],C:[58,6],BR:[-46,4],OA:[-34,-12]};
+const VALVE_PIPES = ["A1","A2","A3","B1","B2A","B2B","B3"];
+const S = {tab:"sim", day1:"weekday", day2:"weekday", scale:1.0, start:14, iso:["A1"], closeE:0, openE:-1, metric:"q", step:6, speed:1, timer:null, theme:"hud", hl:null, hlPin:false};
+let CFG = loadCfg(), RUN = null, savedStr = "";
+function loadCfg(){ let c = defaultCfg(); try { const s = localStorage.getItem("wsim_v5"); if (s){ c = merge(c, JSON.parse(s)); savedStr = JSON.stringify(c); } } catch(e){} return c; }
+function merge(a, b){ for (const k in b){ if (b[k] && typeof b[k] === "object" && !Array.isArray(b[k])) a[k] = merge(a[k] || {}, b[k]); else a[k] = b[k]; } return a; }
+function fmt(n){ return Math.round(n).toLocaleString("ko-KR"); }
+function f1(n){ return n.toFixed(1); } function f2(n){ return n.toFixed(2); }
+function vcol(v){ return v < 0.8 ? "#2e9e6b" : v < 1.2 ? "#8cb43c" : v < 1.6 ? "#e6a817" : v < 2.0 ? "#e8731a" : "#d63b2f"; }
+function hhmm(k){ const m = ((S.start * 60 + k * 10) % 1440); return String(Math.floor(m/60)).padStart(2,"0") + ":" + String(m % 60).padStart(2,"0"); }
+function dayno(k){ return Math.floor((S.start * 60 + k * 10) / 1440) + 1; }
+function clockHour(k){ return Math.floor(((S.start * 60 + k * 10) % 1440) / 60); }
+function isDay(h){ return h >= 6 && h < 22; }
+function TH(){ return S.theme === "hud" ? {txt:"#dbe9ff", halo:"#0a1830", valve:"#0a1830", tankBg:"#10294d", tankLine:"#6db1ff", grid:"#1d3a63", axis:"#8fb4e8", shade:"#0c2142", sub:"#8fb4e8", closed:"#9fb3cc"} : {txt:"#26323d", halo:"#ffffff", valve:"#ffffff", tankBg:"#eef3f8", tankLine:"#44505c", grid:"#e1e6ec", axis:"#66727f", shade:"#eef1f5", sub:"#7a8591", closed:"#a3aab2"}; }
+
+// ---------- 설비 → 해석기 입력 ----------
+function netForSim(){
+  const pipes = {}; for (const k of LKS){ const p = CFG.pipes[k]; pipes[k] = {L: p.L * 1000, D: p.D / 1000, C: p.C, K: p.K, cv: !!p.cv}; }
+  return {pipes, tanks: clone(CFG.tanks)};
+}
+function tankLimits(){ const o = {}; for (const t of TKS){ const q = CFG.tanks[t]; o[t] = {min: q.lwl - q.bot, max: q.hwl - q.bot}; } return o; }
+function hourlyVal(arr, tabs, scale){
+  const x = tabs - 0.5, i = Math.floor(x), f = x - i;
+  const H = j => { const d = Math.max(0, Math.floor(j / 24)), h = ((j % 24) + 24) % 24, type = d === 0 ? S.day1 : S.day2; return arr[h] * (type === "weekday" ? 1 : WE[h] / WD[h]); };
+  return (H(i) + (H(i + 1) - H(i)) * f) * scale;
+}
+function buildInputs(){
+  const dem1 = [], dem2 = [], dem3 = [], pumps = [];
+  for (let k = 0; k < NSTEP; k++){
+    const tabs = S.start + k / 6, h = Math.floor(tabs) % 24;
+    dem1.push(hourlyVal(CFG.A, tabs, S.scale) / 3600); dem2.push(hourlyVal(CFG.B, tabs, S.scale) / 3600); dem3.push(hourlyVal(CFG.C, tabs, S.scale) / 3600);
+    pumps.push(isDay(h) ? CFG.pumpsD : CFG.pumpsN);
+  }
+  return {dem1, dem2, dem3, pumps};
+}
+function L0(){ const o = {}; for (const t of TKS){ const q = CFG.tanks[t]; o[t] = Math.min(Math.max(q.init, q.lwl), q.hwl) - q.bot; } return o; }
+function runAll(){
+  const key = JSON.stringify([CFG, S.day1, S.day2, S.scale, S.start, S.iso, S.closeE, S.openE]);
+  if (RUN && RUN.key === key) return RUN;
+  const inp = buildInputs(), net = netForSim();
+  const base = {dem1: inp.dem1, dem2: inp.dem2, dem3: inp.dem3, pumps: inp.pumps, P: CFG.pump, net, L0: L0(), closed: null, closeStep: 0, openStep: null, dt: DT};
+  const openStep = (S.openE >= 0 && S.openE > S.closeE) ? S.openE * 6 : null;
+  const b = simulate(base), i = simulate(Object.assign({}, base, {closed: S.iso.slice(), closeStep: S.closeE * 6, openStep}));
+  RUN = {key, inp, net, openStep, base: b.rec, iso: i.rec, resB: b.maxres, resI: i.maxres, PP: b.PP};
+  return RUN;
+}
+function fill(r){ return 100 * (r.d1[1] + r.d2[1] + r.d3[1]) / (r.d1[0] + r.d2[0] + r.d3[0]); }
+function elM(r){ return CFG.tanks.TM.bot + r.lvlM; } function elB(r){ return CFG.tanks.T1.bot + r.lvl; } function elA(r){ return CFG.tanks.TA.bot + r.lvlA; }
+function isoLabel(){ return S.iso.map(k => LBL[k]).join(" + "); }
+function isClosedAt(k){ const R = RUN; return k >= S.closeE * 6 && (R.openStep == null || k < R.openStep); }
+
+// ---------- 모식도 ----------
+function tankSvg(cx, cy, w, h, lv, key, th, labelY){
+  const T = tankLimits()[key], cfg = CFG.tanks[key], frac = Math.max(0, Math.min(1, lv / T.max)), ty = cy - h/2;
+  const lc = lv <= T.min + 0.3 ? "#d63b2f" : lv < T.min + (T.max - T.min) * 0.3 ? "#e08a00" : "#2f80c8";
+  let s = `<rect x="${cx-w/2}" y="${ty}" width="${w}" height="${h}" rx="5" fill="${th.tankBg}" stroke="${th.tankLine}" stroke-width="2"/>`;
+  s += `<rect x="${cx-w/2+2}" y="${ty+h-2-(h-4)*frac}" width="${w-4}" height="${(h-4)*frac}" fill="${lc}" opacity=".88"/>`;
+  const yl = v => ty + h - 2 - (h - 4) * (v / T.max);
+  s += `<line x1="${cx-w/2-5}" y1="${yl(T.max)}" x2="${cx+w/2+5}" y2="${yl(T.max)}" stroke="#ff8b82" stroke-width="1.6" stroke-dasharray="3 2"/><line x1="${cx-w/2-5}" y1="${yl(T.min)}" x2="${cx+w/2+5}" y2="${yl(T.min)}" stroke="#ffb84d" stroke-width="1.6" stroke-dasharray="3 2"/>`;
+  return {svg: s, lc, el: cfg.bot + lv, top: ty, bottom: ty + h};
+}
+function schematic(r, iso, closedNow){
+  const th = TH(); let s = "";
+  const nodeP = n => r.p[n] / KGCM, hl = S.hl;
+  const pulse = (attr) => `<animate attributeName="${attr}" values="${attr === "opacity" ? ".25;.85;.25" : "14;22;14"}" dur="1.1s" repeatCount="indefinite"/>`;
+  if (hl && hl.t === "p"){ const [ha, hb] = TOPO[hl.id], pa = POS[ha], pb = POS[hb]; s += `<line x1="${pa[0]}" y1="${pa[1]}" x2="${pb[0]}" y2="${pb[1]}" stroke="#ffe14d" stroke-width="20" stroke-linecap="round" opacity=".5">${pulse("opacity")}</line>`; }
+  if (hl && hl.t === "ps"){ const pr = POS.R1; s += `<rect x="${pr[0]-64}" y="${pr[1]-46}" width="128" height="92" rx="14" fill="none" stroke="#ffe14d" stroke-width="5" opacity=".6">${pulse("opacity")}</rect>`; }
+  for (const k of LKS){
+    const [na, nb] = TOPO[k], a = POS[na], b = POS[nb], q = r.q[k], v = r.v[k], closed = (iso.indexOf(k) >= 0 && closedNow), blocked = !closed && r.blk && r.blk[k];
+    const w = 3 + 7 * Math.min(Math.abs(q) / 2200, 1);
+    if (closed) s += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${th.closed}" stroke-width="5" stroke-dasharray="9 7" stroke-linecap="round"/>`;
+    else if (blocked) s += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#ff6b61" stroke-width="4" stroke-dasharray="3 7" stroke-linecap="round"/>`;
+    else {
+      s += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${vcol(v)}" stroke-width="${w.toFixed(1)}" stroke-linecap="round"/>`;
+      if (Math.abs(q) > 20){
+        const from = q >= 0 ? a : b, to = q >= 0 ? b : a, mx = (a[0]+b[0])/2, my = (a[1]+b[1])/2, ang = Math.atan2(to[1]-from[1], to[0]-from[0]), L = 11 + w * .7, ca = Math.cos(ang), sa = Math.sin(ang);
+        const p1 = [mx+ca*L, my+sa*L], p2 = [mx-ca*L*.6-sa*L*.75, my-sa*L*.6+ca*L*.75], p3 = [mx-ca*L*.6+sa*L*.75, my-sa*L*.6-ca*L*.75];
+        s += `<polygon points="${p1.join(",")} ${p2.join(",")} ${p3.join(",")}" fill="${th.halo}" stroke="${th.halo}" stroke-width="1" opacity=".95"/>`;
+      }
+    }
+    if (k === "O1") continue;
+    const o = LOFF[k] || [0, -12], mx = (a[0]+b[0])/2 + o[0], my = (a[1]+b[1])/2 + o[1];
+    const pp = CFG.pipes[k]; let val; if (S.metric === "q") val = fmt(Math.abs(q)); else if (S.metric === "v") val = f2(v); else if (S.metric === "d") val = pp.L + "km·Ø" + pp.D; else val = "";
+    s += `<text x="${mx}" y="${my}" text-anchor="middle" font-size="${S.metric === "d" ? 15 : 18}" font-weight="${closed?700:600}" fill="${(closed||blocked)?"#ff6b61":th.txt}" stroke="${th.halo}" stroke-width="4" paint-order="stroke">${closed ? LBL[k] + " 격리" : blocked ? LBL[k] + " 역송 차단" : LBL[k] + (val ? " " + val : "")}</text>`;
+  }
+  for (const k of VALVE_PIPES){
+    const a = POS[TOPO[k][0]], b = POS[TOPO[k][1]];
+    for (const t of [0.07, 0.93]){
+      const x = a[0] + (b[0]-a[0])*t, y = a[1] + (b[1]-a[1])*t;
+      if (iso.indexOf(k) >= 0 && closedNow) s += `<circle cx="${x}" cy="${y}" r="11" fill="#d63b2f" stroke="#fff" stroke-width="2.5"/><path d="M${x-4.5} ${y-4.5}L${x+4.5} ${y+4.5}M${x+4.5} ${y-4.5}L${x-4.5} ${y+4.5}" stroke="#fff" stroke-width="2.6"/>`;
+      else s += `<circle cx="${x}" cy="${y}" r="7.5" fill="${th.valve}" stroke="#2e9e6b" stroke-width="3"/>`;
+    }
+  }
+  const nodeOff = {J1:[0,30],JA1:[34,28],JA2:[26,-14],JB1:[30,-16],JBM:[-26,-14],JB2:[-6,-18]};
+  for (const n of ["J1","JA1","JA2","JB1","JBM","JB2"]){
+    const p = POS[n]; s += `<circle cx="${p[0]}" cy="${p[1]}" r="6.5" fill="${S.theme==="hud"?"#9fc4ff":"#44505c"}"/>`;
+    const o = nodeOff[n]; s += `<text x="${p[0]+o[0]}" y="${p[1]+o[1]}" text-anchor="middle" font-size="16" fill="${S.theme==="hud"?"#d9a8ff":"#6a2fa0"}" font-weight="700" stroke="${th.halo}" stroke-width="3.5" paint-order="stroke">${f2(nodeP(n))}</text>`;
+  }
+  if (hl && hl.t === "n"){ const pn = POS[hl.id]; s += `<circle cx="${pn[0]}" cy="${pn[1]}" r="18" fill="none" stroke="#ffe14d" stroke-width="5">${pulse("r")}</circle><circle cx="${pn[0]}" cy="${pn[1]}" r="18" fill="#ffe14d" opacity=".25"/>`; }
+  let p = POS.R1;
+  s += `<rect x="${p[0]-56}" y="${p[1]-38}" width="112" height="76" rx="10" fill="#0d3b66" stroke="${S.theme==="hud"?"#5aa7ff":"none"}"/><text x="${p[0]}" y="${p[1]-14}" text-anchor="middle" fill="#fff" font-size="18" font-weight="700">가압장</text><text x="${p[0]}" y="${p[1]+4}" text-anchor="middle" fill="#cfe0f3" font-size="15">펌프 ${r.np}대</text><text x="${p[0]}" y="${p[1]+22}" text-anchor="middle" fill="#cfe0f3" font-size="15">${fmt(r.q.PS)} m³/h</text>`;
+  // A지자체 배수지(TA) + A지자체
+  p = POS.TA; const ta = tankSvg(p[0], p[1], 60, 62, r.lvlA, "TA", th);
+  s += ta.svg + `<text x="${p[0]}" y="${ta.top-7}" text-anchor="middle" font-size="16" font-weight="700" fill="${th.txt}" stroke="${th.halo}" stroke-width="3.5" paint-order="stroke">A지자체 배수지</text>`;
+  s += `<text x="${p[0]-38}" y="${p[1]-2}" text-anchor="end" font-size="16" font-weight="700" fill="${ta.lc}" stroke="${th.halo}" stroke-width="3.5" paint-order="stroke">EL ${f1(ta.el)} m</text><text x="${p[0]-38}" y="${p[1]+15}" text-anchor="end" font-size="13" fill="${th.sub}">HWL ${CFG.tanks.TA.hwl} · LWL ${CFG.tanks.TA.lwl}</text>`;
+  p = POS.JD1; const fa = 100 * r.d1[1] / r.d1[0], ca = fa >= 99 ? "#2e9e6b" : fa >= 90 ? "#e08a00" : "#d63b2f";
+  s += `<rect x="${p[0]-112}" y="${p[1]-42}" width="224" height="84" rx="10" fill="${ca}"/><text x="${p[0]}" y="${p[1]-18}" text-anchor="middle" fill="#fff" font-size="18" font-weight="700">A지자체 · 급수 ${(CFG.pop.A/10000).toFixed(1)}만명</text><text x="${p[0]}" y="${p[1]+4}" text-anchor="middle" fill="#fff" font-size="15">충족 ${fa.toFixed(0)}% · 공급 ${fmt(r.d1[1])} m³/h</text><text x="${p[0]}" y="${p[1]+26}" text-anchor="middle" fill="#fff" font-size="15">유입관 유속 ${f2(r.v.OA)} m/s</text>`;
+  // B지자체 배수지(T1) + B지자체
+  p = POS.T1; const tb = tankSvg(p[0], p[1], 68, 96, r.lvl, "T1", th);
+  s += tb.svg + `<text x="${p[0]}" y="${tb.top-8}" text-anchor="middle" font-size="17" font-weight="700" fill="${th.txt}" stroke="${th.halo}" stroke-width="3.5" paint-order="stroke">B지자체 배수지</text><text x="${p[0]}" y="${tb.bottom+20}" text-anchor="middle" font-size="17" font-weight="700" fill="${tb.lc}" stroke="${th.halo}" stroke-width="3.5" paint-order="stroke">EL ${f1(tb.el)} m</text><text x="${p[0]}" y="${tb.bottom+36}" text-anchor="middle" font-size="13" fill="${th.sub}">HWL ${CFG.tanks.T1.hwl} · LWL ${CFG.tanks.T1.lwl}</text>`;
+  p = POS.TM; const tm = tankSvg(p[0], p[1], 56, 60, r.lvlM, "TM", th);
+  s += tm.svg + `<text x="${p[0]-36}" y="${p[1]-20}" text-anchor="end" font-size="16" font-weight="700" fill="${th.txt}" stroke="${th.halo}" stroke-width="3.5" paint-order="stroke">C지자체 배수지</text><text x="${p[0]-36}" y="${p[1]-2}" text-anchor="end" font-size="16" font-weight="700" fill="${tm.lc}" stroke="${th.halo}" stroke-width="3.5" paint-order="stroke">EL ${f1(tm.el)} m</text><text x="${p[0]-36}" y="${p[1]+15}" text-anchor="end" font-size="13" fill="${th.sub}">HWL ${CFG.tanks.TM.hwl} · LWL ${CFG.tanks.TM.lwl}</text>`;
+  p = POS.JD3; const fc = 100 * r.d3[1] / r.d3[0], cc = fc >= 99 ? "#2e9e6b" : fc >= 90 ? "#e08a00" : "#d63b2f";
+  s += `<rect x="${p[0]-112}" y="${p[1]-42}" width="224" height="84" rx="10" fill="${cc}"/><text x="${p[0]}" y="${p[1]-18}" text-anchor="middle" fill="#fff" font-size="18" font-weight="700">C지자체 · 급수 ${(CFG.pop.C/10000).toFixed(1)}만명</text><text x="${p[0]}" y="${p[1]+4}" text-anchor="middle" fill="#fff" font-size="15">충족 ${fc.toFixed(0)}% · 공급 ${fmt(r.d3[1])} m³/h</text><text x="${p[0]}" y="${p[1]+26}" text-anchor="middle" fill="#fff" font-size="15">유입관 유속 ${f2(r.v.OC)} m/s</text>`;
+  p = POS.JD2; const fb = 100 * r.d2[1] / r.d2[0], cb = fb >= 99 ? "#2e9e6b" : fb >= 90 ? "#e08a00" : "#d63b2f";
+  s += `<rect x="${p[0]-62}" y="${p[1]-56}" width="124" height="112" rx="10" fill="${cb}"/><text x="${p[0]}" y="${p[1]-34}" text-anchor="middle" fill="#fff" font-size="18" font-weight="700">B지자체</text><text x="${p[0]}" y="${p[1]-15}" text-anchor="middle" fill="#fff" font-size="14">급수 ${(CFG.pop.B/10000).toFixed(1)}만명</text><text x="${p[0]}" y="${p[1]+6}" text-anchor="middle" fill="#fff" font-size="15">충족 ${fb.toFixed(0)}%</text><text x="${p[0]}" y="${p[1]+26}" text-anchor="middle" fill="#fff" font-size="14">공급 ${fmt(r.d2[1])}</text><text x="${p[0]}" y="${p[1]+43}" text-anchor="middle" fill="#fff" font-size="13">m³/h</text>`;
+  s += `<text x="10" y="532" font-size="12.5" fill="${th.sub}">관 위 ${S.metric==="q"?"숫자 = 유량(m³/h)":S.metric==="v"?"숫자 = 유속(m/s)":S.metric==="d"?"표기 = 연장(km)·관경(mm)":"는 관 이름만 표시(압력은 보라색 접속점 값)"}  |  보라색 숫자 = 접속점 압력(kg/cm²)  |  배수지는 수위(EL)만 표시, 점선 = HWL(위)·LWL(아래)</text>`;
+  return s;
+}
+function holdInfo(rec, idx){ // 사고(시작) 이후 처음으로 수요 충족률이 99% 아래로 떨어지는 시점 / 48시간 중 최저 충족률
+  let first = -1, mn = 100;
+  for (let k = 0; k < rec.length; k++){ const f = 100 * rec[k]["d" + idx][1] / rec[k]["d" + idx][0]; if (f < mn) mn = f; if (first < 0 && f < 99) first = k; }
+  return {first, mn};
+}
+function kpis(rec){
+  const mk = (title, idx) => {
+    const h = holdInfo(rec, idx), hrs = h.first < 0 ? null : h.first / 6, cls = hrs === null ? "ok" : hrs < 6 ? "bad" : hrs < 24 ? "warn" : "ok";
+    const big = hrs === null ? "48시간 이상" : (hrs < 0.1 ? "즉시 부족" : hrs.toFixed(1) + "시간");
+    const sub = hrs === null ? "48시간 내 부족 없음" : "부족 시작 " + dayno(h.first) + "일차 " + hhmm(h.first);
+    return `<div class="kpi big ${cls}"><span>${title}</span><b>${big}</b><small>${sub}</small></div>`;
+  };
+  const lk = {A: 0, B: 0, C: 0};
+  for (const r of rec){ const v = {A: CFG.pop.A * (1 - r.d1[1] / r.d1[0]), B: CFG.pop.B * (1 - r.d2[1] / r.d2[0]), C: CFG.pop.C * (1 - r.d3[1] / r.d3[0])}; for (const k in lk) if (v[k] > lk[k]) lk[k] = v[k]; }
+  for (const k in lk) lk[k] = Math.round(lk[k] / 100) * 100;
+  const lack = lk.A + lk.B + lk.C, mf = Math.min.apply(null, rec.map(fill));
+  return mk("A지자체 공급 가능 시간", 1) + mk("B지자체 공급 가능 시간", 2) + mk("C지자체 공급 가능 시간", 3) +
+    `<div class="kpi half ${mf >= 99 ? "ok" : mf >= 90 ? "warn" : "bad"}"><span>48시간 중 최저 수요 충족률</span><b>${mf.toFixed(1)}%</b></div>
+  <div class="kpi half ${lack > 0 ? "bad" : "ok"}"><span>공급 부족 인구 (최대, 추정)</span><b>${fmt(lack)}명</b><small>A ${fmt(lk.A)} · B ${fmt(lk.B)} · C ${fmt(lk.C)}</small></div>`;
+}
+
+// ---------- 그래프 ----------
+function chart(id, series, ymin, ymax, opt){
+  opt = opt || {}; const th = TH(), W = 400, H = 190, L = 42, Rm = 10, T = 12, B = 28;
+  const x = k => L + (W - L - Rm) * k / (NSTEP - 1), y = v => T + (H - T - B) * (1 - (Math.min(Math.max(v, ymin), ymax) - ymin) / (ymax - ymin));
+  let s = "", runStart = null;
+  for (let k = 0; k <= NSTEP; k++){
+    const night = k < NSTEP && !isDay(clockHour(k));
+    if (night && runStart === null) runStart = k;
+    if (!night && runStart !== null){ s += `<rect x="${x(runStart)}" y="${T}" width="${Math.max(0, x(Math.min(k, NSTEP-1)) - x(runStart))}" height="${H-T-B}" fill="${th.shade}"/>`; runStart = null; }
+  }
+  for (let i = 0; i <= 4; i++){ const v = ymin + (ymax - ymin) * i / 4, yy = y(v); s += `<line x1="${L}" y1="${yy}" x2="${W-Rm}" y2="${yy}" stroke="${th.grid}"/><text x="${L-4}" y="${yy+3.5}" text-anchor="end" font-size="10" fill="${th.axis}">${opt.dec ? v.toFixed(opt.dec) : Math.round(v)}</text>`; }
+  for (let k = 0; k < NSTEP; k += 36){ s += `<text x="${x(k)}" y="${H-11}" text-anchor="middle" font-size="9.5" fill="${th.axis}">${String(clockHour(k)).padStart(2,"0")}시</text>`; }
+  for (let k = 1; k < NSTEP; k++){ if (clockHour(k) === 0 && clockHour(k-1) === 23) s += `<line x1="${x(k)}" y1="${T}" x2="${x(k)}" y2="${H-B}" stroke="${th.axis}" stroke-width=".8" stroke-dasharray="1 3"/><text x="${x(k)+3}" y="${T+9}" font-size="9" fill="${th.axis}">${dayno(k)}일차</text>`; }
+  for (const hl of (opt.hlines || [])) s += `<line x1="${L}" y1="${y(hl.v)}" x2="${W-Rm}" y2="${y(hl.v)}" stroke="${hl.c}" stroke-width="1.1" stroke-dasharray="4 3"/><text x="${W-Rm-2}" y="${y(hl.v)-2}" text-anchor="end" font-size="9" fill="${hl.c}">${hl.t}</text>`;
+  for (const se of series){ let pts = ""; for (let k = 0; k < NSTEP; k++) pts += `${x(k).toFixed(1)},${y(se.data[k]).toFixed(1)} `; s += `<polyline points="${pts}" fill="none" stroke="${se.color}" stroke-width="2" stroke-linejoin="round"/>`; }
+  const ck = S.closeE * 6; s += `<line x1="${x(ck)}" y1="${T}" x2="${x(ck)}" y2="${H-B}" stroke="#d63b2f" stroke-width="1.3" stroke-dasharray="2 3"/>`;
+  if (RUN && RUN.openStep != null) s += `<line x1="${x(RUN.openStep)}" y1="${T}" x2="${x(RUN.openStep)}" y2="${H-B}" stroke="#2e9e6b" stroke-width="1.3" stroke-dasharray="2 3"/>`;
+  const hx = x(S.step); s += `<line x1="${hx}" y1="${T}" x2="${hx}" y2="${H-B}" stroke="${th.txt}" stroke-dasharray="3 3" opacity=".7"/>`;
+  for (const se of series) s += `<circle cx="${hx}" cy="${y(se.data[S.step])}" r="3.6" fill="${se.color}" stroke="${th.halo}" stroke-width="1.4"/>`;
+  $(id).innerHTML = s;
+}
+function surgeRows(R){
+  const rows = [], PCT = 0.10, tstr = k => dayno(k) + "일차 " + hhmm(k);
+  const peak = (rec, f) => { let m = -1e18, at = 0; rec.forEach((r, i) => { const v = f(r); if (v > m){ m = v; at = i; } }); return {m, at}; };
+  const add = (name, unit, dig, absMin, fb, fi, hl) => {
+    const b = peak(R.base, fb), i = peak(R.iso, fi), d = i.m - b.m;
+    if (b.m > 0 && d >= absMin && d / b.m >= PCT) rows.push({name, txtB: b.m.toFixed(dig) + " " + unit, txtI: i.m.toFixed(dig) + " " + unit, txtD: "+" + d.toFixed(dig) + " " + unit, pct: 100 * d / b.m, at: i.at, hl});
+  };
+  for (const k of LKS){
+    if (k === "O1" || k === "OA" || k === "OC") continue;
+    const fq = r => Math.abs(r.q[k]), b = peak(R.base, fq), i = peak(R.iso, fq), d = i.m - b.m;
+    if (b.m > 0 && d >= 30 && d / b.m >= PCT){
+      const vb = Math.max.apply(null, R.base.map(r => r.v[k])), vi = Math.max.apply(null, R.iso.map(r => r.v[k]));
+      rows.push({name: LBL[k] + " (유량·유속)", txtB: fmt(b.m) + " m³/h · " + vb.toFixed(2) + " m/s", txtI: fmt(i.m) + " m³/h · " + vi.toFixed(2) + " m/s", txtD: "+" + fmt(d) + " m³/h · +" + (vi - vb).toFixed(2) + " m/s", pct: 100 * d / b.m, at: i.at, hl: {t: "p", id: k}});
+    }
+  }
+  add("가압장 송수량", "m³/h", 0, 30, r => r.q.PS, r => r.q.PS, {t: "ps"});
+  const pn = {J1:"가압장 출구", JA1:"A관 분기점", JA2:"A관 연결점", JB1:"B관 중간(JB1)", JBM:"B-2 중간(JBM)", JB2:"B관 연결점"};
+  for (const n of ["J1","JA1","JA2","JB1","JBM","JB2"]) add(pn[n] + " 압력", "kg/cm²", 2, 0.2, r => r.p[n] / KGCM, r => r.p[n] / KGCM, {t: "n", id: n});
+  rows.sort((x, y) => y.pct - x.pct);
+  return {rows, tstr};
+}
+function updateSurge(R){
+  const {rows, tstr} = surgeRows(R), el = $("surge");
+  let h = `<h3>정상 운영 대비 10% 이상 상승한 항목 <small>(행에 커서를 올리면 모식도에 위치가 깜빡이고, 클릭하면 고정 · 사고 시 48시간 중 최대값 ↔ 정상 운영 48시간 중 최대값, 관은 유량 30 m³/h 이상, 압력은 0.2 kg/cm² 이상 늘어난 것만)</small></h3>`;
+  if (!rows.length){ el.innerHTML = h + '<div class="msg ok">이 조건에서는 정상 운영 최대값보다 10% 이상 상승하는 관·접속점이 없습니다.</div>'; return; }
+  h += '<table class="g"><tr><th>항목</th><th>정상 운영 최대</th><th>사고 시 최대</th><th>증가량</th><th>증가율</th><th>발생 시각</th></tr>';
+  const show = rows.slice(0, 12);
+  for (const r of show){
+    const cls = r.pct >= 30 ? "fail" : "warnc";
+    h += `<tr class="hlrow${S.hlPin && S.hl && r.hl && S.hl.id === r.hl.id && S.hl.t === r.hl.t ? " pinned" : ""}" data-hi="${show.indexOf(r)}"><td>${r.name}</td><td>${r.txtB}</td><td>${r.txtI}</td><td>${r.txtD}</td><td class="${cls}"><b>+${r.pct.toFixed(0)}%</b></td><td>${tstr(r.at)}</td></tr>`;
+  }
+  h += "</table>" + (rows.length > show.length ? `<div class="msg">그 밖에 ${rows.length - show.length}개 항목이 더 있습니다. (상위 ${show.length}개만 표시)</div>` : "");
+  el.innerHTML = h;
+  el.querySelectorAll("tr.hlrow").forEach(tr => {
+    const row = show[+tr.dataset.hi]; if (!row || !row.hl) return;
+    const same = () => S.hl && S.hl.t === row.hl.t && S.hl.id === row.hl.id;
+    tr.addEventListener("mouseenter", () => { if (S.hlPin) return; S.hl = row.hl; drawSchem(); });
+    tr.addEventListener("mouseleave", () => { if (S.hlPin) return; S.hl = null; drawSchem(); });
+    tr.addEventListener("click", () => { if (S.hlPin && same()){ S.hlPin = false; S.hl = null; } else { S.hlPin = true; S.hl = row.hl; } updateSurge(R); drawSchem(); });
+  });
+}
+function drawSchem(){
+  const R = runAll(), closedNow = isClosedAt(S.step);
+  $("svg0").innerHTML = schematic(R.base[S.step], [], false); $("svg1").innerHTML = schematic(R.iso[S.step], S.iso, closedNow);
+}
+function updateSim(){
+  const R = runAll(), r0 = R.base[S.step], r1 = R.iso[S.step], closedNow = isClosedAt(S.step);
+  document.body.classList.toggle("hudmode", S.theme === "hud" && S.tab === "sim"); $("tab-sim").classList.toggle("hud", S.theme === "hud");
+  drawSchem();
+  $("k0").innerHTML = kpis(R.base); $("k1").innerHTML = kpis(R.iso); updateSurge(R);
+  const b1 = $("b1"); b1.textContent = closedNow ? (isoLabel() + " 구간 밸브 폐쇄") : (S.step < S.closeE * 6 ? "폐쇄 전" : "복구됨 (밸브 개방)");
+  b1.className = "badge " + (!closedNow ? "warn" : (fill(r1) >= 99 ? "warn" : "bad"));
+  $("clock").innerHTML = `${dayno(S.step)}일차 ${hhmm(S.step)} <small>(${isDay(clockHour(S.step)) ? "주간" : "야간"} · +${(S.step/6).toFixed(1)}시간 · ${isoLabel()} ${closedNow ? "폐쇄 중" : S.step < S.closeE * 6 ? "폐쇄 전" : "복구됨"})</small>`;
+  const dem = R.base.map(r => r.d1[0] + r.d2[0] + r.d3[0]), qmax = Math.max.apply(null, dem.concat(R.base.map(r => r.q.PS), R.iso.map(r => r.q.PS)));
+  chart("c0", [{data: dem, color: "#9aa5b1"}, {data: R.base.map(r => r.q.PS), color: "#2e9e6b"}, {data: R.iso.map(r => r.q.PS), color: "#d63b2f"}], 0, Math.ceil(qmax * 1.05 / 500) * 500);
+  const TA = CFG.tanks.TA, T1 = CFG.tanks.T1, TM = CFG.tanks.TM;
+  chart("c5", [{data: R.base.map(elM), color: "#2e9e6b"}, {data: R.iso.map(elM), color: "#d63b2f"}], TM.lwl - 1, TM.hwl + 1, {hlines: [{v: TM.hwl, c: "#ff8b82", t: "HWL"}, {v: TM.lwl, c: "#ffb84d", t: "LWL"}], dec: 0});
+  chart("c1", [{data: R.base.map(elB), color: "#2e9e6b"}, {data: R.iso.map(elB), color: "#d63b2f"}], T1.lwl - 1, T1.hwl + 1, {hlines: [{v: T1.hwl, c: "#ff8b82", t: "HWL"}, {v: T1.lwl, c: "#ffb84d", t: "LWL"}], dec: 0});
+  chart("c4", [{data: R.base.map(elA), color: "#2e9e6b"}, {data: R.iso.map(elA), color: "#d63b2f"}], TA.lwl - 1, TA.hwl + 1, {hlines: [{v: TA.hwl, c: "#ff8b82", t: "HWL"}, {v: TA.lwl, c: "#ffb84d", t: "LWL"}], dec: 0});
+  const fmin = Math.min.apply(null, R.iso.map(fill));
+  chart("c2", [{data: R.base.map(fill), color: "#2e9e6b"}, {data: R.iso.map(fill), color: "#d63b2f"}], fmin >= 90 ? 80 : fmin >= 70 ? 60 : 0, 100);
+  const mp = r => Math.min(r.p.JD1, r.p.JD2, r.p.JD3) / KGCM, pm = Math.max.apply(null, R.base.map(mp).concat(R.iso.map(mp)));
+  chart("c3", [{data: R.base.map(mp), color: "#2e9e6b"}, {data: R.iso.map(mp), color: "#d63b2f"}], 0, Math.ceil(pm * 1.1), {dec: 1});
+  $("step").value = S.step;
+}
+
+// ---------- 입력 탭 ----------
+function buildHourTable(){
+  let h = "<tr><th>시각</th><th>송수량(참고)</th><th>A지자체 분기량</th><th>B지자체 유출량</th><th>C지자체 유출량</th><th>A+B+C</th></tr>";
+  for (let i = 0; i < 24; i++) h += `<tr><td>${String(i).padStart(2,"0")}~${String((i+1)%24).padStart(2,"0")}시</td><td><input type="number" data-arr="sup" data-i="${i}" step="10" min="0"></td><td><input type="number" data-arr="A" data-i="${i}" step="10" min="0"></td><td><input type="number" data-arr="B" data-i="${i}" step="10" min="0"></td><td><input type="number" data-arr="C" data-i="${i}" step="10" min="0"></td><td id="sum${i}"></td></tr>`;
+  h += `<tr><td><b>평균</b></td><td id="avg-sup"></td><td id="avg-A"></td><td id="avg-B"></td><td id="avg-C"></td><td id="avg-sum"></td></tr>`;
+  $("hourtbl").innerHTML = h;
+  const cols = ["sup","A","B","C"];
+  document.querySelectorAll("#hourtbl input").forEach(inp => {
+    inp.addEventListener("change", () => { let v = parseFloat(inp.value); const arr = CFG[inp.dataset.arr], i = +inp.dataset.i; if (!isFinite(v) || v < 0) v = arr[i]; arr[i] = v; refresh(); });
+    inp.addEventListener("paste", e => {
+      const t = (e.clipboardData || window.clipboardData).getData("text"); if (!t) return; e.preventDefault();
+      const rows = t.trim().split(/\r?\n/).map(r => r.split(/\t|,/)); let ci = cols.indexOf(inp.dataset.arr), ri = +inp.dataset.i;
+      rows.forEach((row, dr) => row.forEach((val, dc) => { const v = parseFloat(val.replace(/,/g, "")); const c = cols[ci + dc], r = ri + dr; if (c && r < 24 && isFinite(v) && v >= 0) CFG[c][r] = v; }));
+      showInputs(); refresh();
+    });
+  });
+}
+function showInputs(){
+  document.querySelectorAll("#hourtbl input").forEach(inp => inp.value = Math.round(CFG[inp.dataset.arr][+inp.dataset.i] * 10) / 10);
+  $("in-popA").value = CFG.pop.A; $("in-popB").value = CFG.pop.B; $("in-popC").value = CFG.pop.C; $("in-lpcd").value = CFG.lpcd;
+  $("in-Hs").value = CFG.pump.Hs; $("in-H0").value = CFG.pump.H0; $("in-k").value = CFG.pump.k; $("pd").value = CFG.pumpsD; $("pn").value = CFG.pumpsN;
+  showFac();
+}
+function showFac(){
+  let h = "<tr><th></th><th>바닥 표고 EL</th><th>LWL (EL.m)</th><th>HWL (EL.m)</th><th>직경 (m)</th><th>시작 수위 (EL.m)</th></tr>";
+  for (const [t, nm] of [["TA","A지자체 배수지"],["TM","C지자체 배수지 (B-2 중간)"],["T1","B지자체 배수지 (종점)"]]){ const q = CFG.tanks[t]; h += `<tr><td>${nm}</td>` + ["bot","lwl","hwl","dia","init"].map(f => `<td><input type="number" step="0.5" data-tank="${t}" data-f="${f}" value="${q[f]}"></td>`).join("") + "</tr>"; }
+  $("tanktbl").innerHTML = h;
+  let p = "<tr><th>구간</th><th>연결</th><th>연장 (km)</th><th>관경 (mm)</th><th>조도계수 C</th><th>부차손실 K</th><th>역류 차단 (체크밸브)</th></tr>";
+  const nm = {A1:"A-1",A2:"A-2",A3:"A-3",B1:"B-1",B2A:"B-2a",B2B:"B-2b",B3:"B-3",C:"연결관",BR:"A분기관",OA:"A배수지→A지자체",O1:"B배수지→B지자체",BM:"B-2 중간→C배수지",OC:"C배수지→C지자체"};
+  for (const k of LKS){ const q = CFG.pipes[k]; p += `<tr><td>${nm[k]}</td><td>${TOPO[k][0]} → ${TOPO[k][1]}</td>` + ["L","D","C","K"].map(f => `<td><input type="number" step="${f==="L"?0.5:f==="D"?50:f==="C"?5:0.5}" min="0" data-pipe="${k}" data-f="${f}" value="${q[f]}"></td>`).join("") + `<td style="text-align:center"><input type="checkbox" data-cv="${k}" ${q.cv ? "checked" : ""}></td></tr>`; }
+  $("pipetbl").innerHTML = p;
+  document.querySelectorAll("#tanktbl input").forEach(i => i.addEventListener("change", () => { let v = parseFloat(i.value); const q = CFG.tanks[i.dataset.tank]; if (!isFinite(v) || (i.dataset.f === "dia" && v <= 0)) v = q[i.dataset.f]; q[i.dataset.f] = v; fixTanks(); showFac(); refresh(); }));
+  document.querySelectorAll("#pipetbl input[data-cv]").forEach(i => i.addEventListener("change", () => { CFG.pipes[i.dataset.cv].cv = i.checked; refresh(); }));
+  document.querySelectorAll("#pipetbl input[data-pipe]").forEach(i => i.addEventListener("change", () => { let v = parseFloat(i.value); const q = CFG.pipes[i.dataset.pipe]; if (!isFinite(v) || v < 0 || (i.dataset.f !== "K" && v === 0)) v = q[i.dataset.f]; q[i.dataset.f] = v; showFac(); refresh(); }));
+  $("elevinfo").innerHTML = Object.keys(NODE_ELEV).map(n => n + " " + NODE_ELEV[n] + " m").join(" · ");
+  const ti = []; for (const [t, nm2] of [["TA","A지자체 배수지"],["TM","C지자체 배수지"],["T1","B지자체 배수지"]]){ const q = CFG.tanks[t]; ti.push(`${nm2}: 유효용량 약 <b>${fmt(Math.PI * q.dia * q.dia / 4 * (q.hwl - q.lwl))} m³</b> (HWL−LWL ${(q.hwl - q.lwl).toFixed(1)} m), 시작 수위 EL ${q.init} m`); }
+  $("tankinfo").innerHTML = ti.join("<br>");
+}
+function fixTanks(){ for (const t of TKS){ const q = CFG.tanks[t]; if (q.lwl < q.bot) q.lwl = q.bot; if (q.hwl <= q.lwl) q.hwl = q.lwl + 1; q.init = Math.min(Math.max(q.init, q.lwl), q.hwl); } }
+function bindInputs(){
+  const map = [["in-popA",["pop","A"]],["in-popB",["pop","B"]],["in-popC",["pop","C"]],["in-lpcd",["lpcd"]],["in-Hs",["pump","Hs"]],["in-H0",["pump","H0"]],["in-k",["pump","k"]]];
+  const get = p => p.reduce((o,k) => o[k], CFG), set = (p, v) => { let o = CFG; for (let i = 0; i < p.length - 1; i++) o = o[p[i]]; o[p[p.length-1]] = v; };
+  for (const [id, p] of map) $(id).addEventListener("change", () => { let v = parseFloat($(id).value); if (!isFinite(v) || v < 0) v = get(p); if (id === "in-k") v = Math.max(1, v); set(p, v); $(id).value = v; refresh(); });
+  for (const id of ["pd","pn"]) for (let n = 0; n <= 4; n++){ const o = document.createElement("option"); o.value = n; o.textContent = n; $(id).appendChild(o); }
+  $("pd").addEventListener("change", () => { CFG.pumpsD = +$("pd").value; refresh(); }); $("pn").addEventListener("change", () => { CFG.pumpsN = +$("pn").value; refresh(); });
+  const save = () => { try { localStorage.setItem("wsim_v5", JSON.stringify(CFG)); savedStr = JSON.stringify(CFG); statusSave("저장했습니다 (" + new Date().toLocaleTimeString("ko-KR") + ")"); } catch(e){ statusSave("이 브라우저에서는 저장이 막혀 있습니다. [파일로 내보내기]를 사용하세요."); } };
+  for (const id of ["btn-save","btn-save2","btn-save3"]) $(id).addEventListener("click", save);
+  $("btn-reset").addEventListener("click", () => { CFG = defaultCfg(); showInputs(); refresh(); statusSave("임시값으로 되돌렸습니다 (저장하려면 [저장])"); });
+  $("btn-export").addEventListener("click", () => download("입력자료.json", JSON.stringify(CFG, null, 1)));
+  $("file-import").addEventListener("change", e => { const f = e.target.files[0]; if (!f) return; const rd = new FileReader();
+    rd.onload = () => { try { CFG = merge(defaultCfg(), JSON.parse(rd.result)); fixTanks(); showInputs(); refresh(); statusSave("파일을 불러왔습니다 (저장하려면 [저장])"); } catch(err){ statusSave("파일을 읽지 못했습니다."); } }; rd.readAsText(f); e.target.value = ""; });
+  $("btn-fillpop").addEventListener("click", () => { const a = CFG.pop.A * CFG.lpcd / 1000 / 24, b = CFG.pop.B * CFG.lpcd / 1000 / 24, c = CFG.pop.C * CFG.lpcd / 1000 / 24; CFG.A = WDN.map(v => Math.round(a * v)); CFG.B = WDN.map(v => Math.round(b * v)); CFG.C = WDN.map(v => Math.round(c * v)); CFG.sup = CFG.A.map((v,i) => v + CFG.B[i] + CFG.C[i]); showInputs(); refresh(); });
+  $("btn-pat").addEventListener("click", () => { const a = mean(CFG.A), b = mean(CFG.B), c = mean(CFG.C); CFG.A = WDN.map(v => Math.round(a * v)); CFG.B = WDN.map(v => Math.round(b * v)); CFG.C = WDN.map(v => Math.round(c * v)); CFG.sup = CFG.A.map((v,i) => v + CFG.B[i] + CFG.C[i]); showInputs(); refresh(); });
+  buildHourTable(); showInputs();
+}
+function statusSave(t){ for (const id of ["savestat","savestat2","savestat3"]) $(id).textContent = t; }
+function download(name, text){ const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], {type: "application/octet-stream"})); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+function updateInputInfo(){
+  for (let i = 0; i < 24; i++) $("sum" + i).textContent = Math.round(CFG.A[i] + CFG.B[i] + CFG.C[i]);
+  $("avg-sup").textContent = Math.round(mean(CFG.sup)); $("avg-A").textContent = Math.round(mean(CFG.A)); $("avg-B").textContent = Math.round(mean(CFG.B)); $("avg-C").textContent = Math.round(mean(CFG.C)); $("avg-sum").textContent = Math.round(mean(CFG.A) + mean(CFG.B) + mean(CFG.C));
+  const dA = mean(CFG.A) * 24, dB = mean(CFG.B) * 24, dC = mean(CFG.C) * 24, lA = dA / CFG.pop.A * 1000, lB = dB / CFG.pop.B * 1000, lC = dC / CFG.pop.C * 1000;
+  $("popinfo").innerHTML = `급수인구 기준 일평균 수요: A ${fmt(CFG.pop.A * CFG.lpcd / 1000)} m³/일, B ${fmt(CFG.pop.B * CFG.lpcd / 1000)} m³/일, C ${fmt(CFG.pop.C * CFG.lpcd / 1000)} m³/일 · 표의 시간별 값으로 환산한 1인 1일 급수량: A ${lA.toFixed(0)}, B ${lB.toFixed(0)}, C ${lC.toFixed(0)} L/인·일`;
+  let worst = 0; for (let i = 0; i < 24; i++){ const t = CFG.A[i] + CFG.B[i] + CFG.C[i]; if (t > 0) worst = Math.max(worst, Math.abs(CFG.sup[i] - t) / t); }
+  const ok = worst <= 0.03, box = $("balance"); box.className = "msg " + (ok ? "ok" : "");
+  box.innerHTML = ok ? `송수량(참고) 입력이 A+B+C 합계와 시간대별로 3% 이내로 맞습니다.` : `송수량(참고) 입력이 A+B+C 합계와 최대 <b>${(worst*100).toFixed(0)}%</b> 차이납니다. 송수량은 참고값이며 계산은 A·B·C 입력으로 합니다.`;
+}
+
+// ---------- 펌프 탭 ----------
+function updatePump(){
+  const P = CFG.pump, R = runAll(), qmax = 3000, Hmax = Math.ceil((P.Hs + P.H0 + 5) / 20) * 20, W = 700, H = 300, L = 54, Rm = 14, T = 18, B = 34;
+  const x = q => L + (W-L-Rm) * q / qmax, y = h => T + (H-T-B) * (1 - h / Hmax); let s = "";
+  for (let i = 0; i <= 5; i++){ const h = Hmax * i / 5; s += `<line x1="${L}" y1="${y(h)}" x2="${W-Rm}" y2="${y(h)}" stroke="#e1e6ec"/><text x="${L-5}" y="${y(h)+4}" text-anchor="end" font-size="11" fill="#66727f">${Math.round(h)}</text>`; }
+  for (let q = 0; q <= qmax; q += 500) s += `<text x="${x(q)}" y="${H-14}" text-anchor="middle" font-size="11" fill="#66727f">${q}</text>`;
+  s += `<text x="${W/2}" y="${H-1}" text-anchor="middle" font-size="11" fill="#66727f">총 송수량 (m³/h)</text><text x="${L+4}" y="${T-5}" font-size="11" fill="#66727f">수두 (m)</text>`;
+  const cols = ["#1565c0","#2e9e6b","#e08a00","#7b3fb3"];
+  for (let n = 1; n <= 4; n++){ let pts = ""; for (let q = 0; q <= qmax; q += 25){ const qs = q / 3600 / n, h = P.Hs + P.H0 - P.k * qs * qs; if (h < 0) break; pts += `${x(q).toFixed(1)},${y(h).toFixed(1)} `; } s += `<polyline points="${pts}" fill="none" stroke="${cols[n-1]}" stroke-width="2.4"/>`; }
+  const r = R.base[S.step]; if (r.np > 0) s += `<circle cx="${x(r.q.PS)}" cy="${y(r.headJ1)}" r="6" fill="#d63b2f" stroke="#fff" stroke-width="2"/>`;
+  $("cp").innerHTML = s;
+  $("pumpinfo").innerHTML = `1대 차단양정(유량 0) <b>${P.Hs + P.H0}</b> m(수두 기준). 현재 시각(${hhmm(S.step)}) 정상 운영: 펌프 <b>${r.np}</b>대, 송수량 <b>${fmt(r.q.PS)}</b> m³/h, 가압장 출구 수두 <b>${f1(r.headJ1)}</b> m = <b>${f2(r.p.J1 / KGCM)}</b> kg/cm² (빨간 점).`;
+}
+
+// ---------- 비교표 ----------
+function dcell(a, b, dec){ const d = b - a, z = Math.abs(d) < 0.5 * Math.pow(10, -dec); return `<td style="color:${z ? "#66727f" : d > 0 ? "#d63b2f" : "#1565c0"}">${z ? "0" : (d > 0 ? "+" : "") + d.toFixed(dec)}</td>`; }
+function updateCmp(){
+  const R = runAll(), a = R.base[S.step], b = R.iso[S.step], closedNow = isClosedAt(S.step);
+  let h = `<h3>정상 운영 ↔ 사고 구간 격리 비교</h3>
+  <div class="msg">기준 시각 <b>${dayno(S.step)}일차 ${hhmm(S.step)}</b> (① 시뮬레이션 탭의 시간 슬라이더와 연동) · 사고 구간 <b>${isoLabel()}</b> · 밸브 ${closedNow ? "폐쇄 중" : S.step < S.closeE * 6 ? "폐쇄 전" : "복구됨"} · 수요 ${Math.round(S.scale*100)}% · 압력은 수두 10 m = 1 kg/cm²로 환산 · 유량의 −는 정상 때와 반대 방향 흐름</div>
+  <h4>관로별 유량·유속</h4><table class="g"><tr><th rowspan="2">관로</th><th colspan="3">유량 (m³/h)</th><th colspan="3">유속 (m/s)</th><th colspan="2">48시간 최대 유속 (m/s)</th></tr>
+  <tr><th>정상</th><th>사고</th><th>변화</th><th>정상</th><th>사고</th><th>변화</th><th>정상</th><th>사고</th></tr>`;
+  for (const k of ["PS"].concat(LKS)){
+    const mb = Math.max.apply(null, R.base.map(r => r.v[k])), mi = Math.max.apply(null, R.iso.map(r => r.v[k]));
+    h += `<tr><td>${k === "PS" ? "가압장 송수" : LBL[k]}${S.iso.indexOf(k) >= 0 ? " (사고)" : ""}</td><td>${fmt(a.q[k])}</td><td>${fmt(b.q[k])}</td>${dcell(a.q[k], b.q[k], 0)}<td>${f2(a.v[k])}</td><td>${f2(b.v[k])}</td>${dcell(a.v[k], b.v[k], 2)}<td>${f2(mb)}</td><td>${f2(mi)}</td></tr>`;
+  }
+  h += `</table><h4>접속점 압력 (kg/cm²)</h4><table class="g"><tr><th rowspan="2">접속점</th><th colspan="3">현재 시각</th><th colspan="2">48시간 최저</th></tr><tr><th>정상</th><th>사고</th><th>변화</th><th>정상</th><th>사고</th></tr>`;
+  const names = {J1:"가압장 출구(J1)",JA1:"A관 분기점(JA1)",JA2:"A관 연결점(JA2)",JB1:"B관 중간(JB1)",JBM:"B-2 배수지 분기점(JBM)",JB2:"B관 연결점(JB2)",JD1:"A지자체 공급점",JD2:"B지자체 공급점",JD3:"C지자체 공급점"};
+  for (const n of FREE){ const mb = Math.min.apply(null, R.base.map(r => r.p[n])) / KGCM, mi = Math.min.apply(null, R.iso.map(r => r.p[n])) / KGCM;
+    h += `<tr><td>${names[n]}</td><td>${f2(a.p[n]/KGCM)}</td><td>${f2(b.p[n]/KGCM)}</td>${dcell(a.p[n]/KGCM, b.p[n]/KGCM, 2)}<td>${f2(mb)}</td><td>${f2(mi)}</td></tr>`; }
+  const fb = Math.min.apply(null, R.base.map(fill)), fi = Math.min.apply(null, R.iso.map(fill));
+  const lack = rec => fmt(Math.max(0, rec.reduce((s, r) => s + (r.d1[0] + r.d2[0] + r.d3[0] - r.d1[1] - r.d2[1] - r.d3[1]) / 6, 0)));
+  const mn = (rec, f) => Math.min.apply(null, rec.map(f));
+  h += `</table><h4>배수지 수위 (EL.m)와 48시간 요약</h4><table class="g"><tr><th>항목</th><th>정상</th><th>사고</th></tr>
+  <tr><td>A지자체 배수지 수위 (현재 시각)</td><td>${f1(elA(a))}</td><td>${f1(elA(b))}</td></tr>
+  <tr><td>C지자체 배수지 수위 (현재 시각)</td><td>${f1(elM(a))}</td><td>${f1(elM(b))}</td></tr>
+  <tr><td>B지자체 배수지 수위 (현재 시각)</td><td>${f1(elB(a))}</td><td>${f1(elB(b))}</td></tr>
+  <tr><td>A지자체 배수지 최저 수위 (LWL ${CFG.tanks.TA.lwl})</td><td>${f1(mn(R.base, elA))}</td><td>${f1(mn(R.iso, elA))}</td></tr>
+  <tr><td>C지자체 배수지 최저 수위 (LWL ${CFG.tanks.TM.lwl})</td><td>${f1(mn(R.base, elM))}</td><td>${f1(mn(R.iso, elM))}</td></tr>
+  <tr><td>B지자체 배수지 최저 수위 (LWL ${CFG.tanks.T1.lwl})</td><td>${f1(mn(R.base, elB))}</td><td>${f1(mn(R.iso, elB))}</td></tr>
+  <tr><td>최소 수요 충족률</td><td>${fb.toFixed(1)}%</td><td>${fi.toFixed(1)}%</td></tr>
+  <tr><td>부족 공급량 합계 (m³)</td><td>${lack(R.base)}</td><td>${lack(R.iso)}</td></tr></table>`;
+  $("cmpbox").innerHTML = h;
+}
+
+function refresh(){ RUN = null; updateAll(); const dirty = JSON.stringify(CFG) !== savedStr; statusSave(dirty ? "저장 안 된 변경이 있습니다" : "저장된 값과 같습니다"); }
+function updateAll(){ updateSim(); if (S.tab === "input") updateInputInfo(); if (S.tab === "pump") updatePump(); if (S.tab === "cmp") updateCmp(); if (S.tab === "ver") updateVer(); }
+function fillSelects(){
+  const sh = $("startHour"); sh.innerHTML = ""; for (let h = 0; h < 24; h++){ const o = document.createElement("option"); o.value = h; o.textContent = String(h).padStart(2,"0") + ":00"; sh.appendChild(o); } sh.value = S.start;
+  const lab = e => { const t = S.start + e; return (Math.floor(t / 24) + 1) + "일차 " + String(t % 24).padStart(2,"0") + ":00"; };
+  const oe = $("openE"); oe.innerHTML = '<option value="-1">복구 안 함</option>';
+  for (let e = 0; e < 48; e++){ const o = document.createElement("option"); o.value = e; o.textContent = lab(e); if (e > 0){ const o2 = document.createElement("option"); o2.value = e; o2.textContent = "사고 후 " + e + "시간 (" + lab(e) + ")"; oe.appendChild(o2); } }
+  oe.value = S.openE;
+}
+function bind(){
+  document.querySelectorAll("#nav button").forEach(b => b.addEventListener("click", () => { S.tab = b.dataset.tab; document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("on", x === b)); document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.id === "tab-" + S.tab)); updateAll(); window.scrollTo(0, 0); }));
+  const tog = (sel, key, attr, conv, soft) => document.querySelectorAll(sel).forEach(b => b.addEventListener("click", () => { S[key] = conv(b.dataset[attr]); document.querySelectorAll(sel).forEach(x => x.classList.toggle("on", x === b)); if (soft) updateAll(); else refresh(); }));
+  tog("button[data-day1]", "day1", "day1", v => v); tog("button[data-day2]", "day2", "day2", v => v); tog("button[data-scale]", "scale", "scale", parseFloat); document.querySelectorAll("button[data-iso]").forEach(b => b.addEventListener("click", () => { const k = b.dataset.iso, i = S.iso.indexOf(k); if (i >= 0){ if (S.iso.length === 1) return; S.iso.splice(i, 1); } else S.iso.push(k); S.iso.sort((x, y) => LKS.indexOf(x) - LKS.indexOf(y)); document.querySelectorAll("button[data-iso]").forEach(x => x.classList.toggle("on", S.iso.indexOf(x.dataset.iso) >= 0)); refresh(); }));
+  tog("button[data-metric]", "metric", "metric", v => v, true); tog("button[data-theme]", "theme", "theme", v => v, true);
+  tog("button[data-speed]", "speed", "speed", parseFloat, true);
+  $("startHour").addEventListener("change", e => { S.start = +e.target.value; fillSelects(); refresh(); });
+  $("openE").addEventListener("change", e => { S.openE = +e.target.value; refresh(); });
+  $("step").addEventListener("input", e => { S.step = +e.target.value; updateAll(); });
+  const startTimer = () => { clearInterval(S.timer); S.timer = setInterval(() => { S.step = (S.step + 1) % NSTEP; updateAll(); }, 110 / S.speed); };
+  $("play").addEventListener("click", () => { const btn = $("play"); if (S.timer){ clearInterval(S.timer); S.timer = null; btn.textContent = "▶ 재생"; return; } btn.textContent = "⏸ 정지"; startTimer(); });
+  document.querySelectorAll("button[data-speed]").forEach(b => b.addEventListener("click", () => { if (S.timer) startTimer(); }));
+  fillSelects(); bindInputs();
+}
+
+// ===== EPANET 입력파일 · 교차검증 탭 (v3) =====
+function djb(s){ let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(16); }
+function buildInp(closedLinks, closeE, openStep, R){
+  closedLinks = closedLinks || [];
+  const P = CFG.pump, inp = R.inp, net = R.net, qd = Math.sqrt(P.H0 / (8 * P.k));
+  const cu = [[0, P.H0], [qd * 3600, P.H0 - P.k * qd * qd], [2 * qd * 3600, P.H0 - 4 * P.k * qd * qd]], L0v = L0(), TLm = tankLimits();
+  let s = "[TITLE]\n광역상수도 가상 관망 (시연 프로그램에서 내보냄)\n\n[JUNCTIONS]\n;ID Elev Demand Pattern\n";
+  for (const n of FREE) s += ` ${n} ${NODE_ELEV[n]} ${n === "JD1" ? "1 PA" : n === "JD2" ? "1 PB" : n === "JD3" ? "1 PC" : "0"}\n`;
+  s += "\n[RESERVOIRS]\n R1 " + P.Hs + "\n\n[TANKS]\n;ID Elev InitLvl MinLvl MaxLvl Diam MinVol\n";
+  for (const t of TKS){ const q = CFG.tanks[t]; s += ` ${t} ${q.bot} ${L0v[t]} ${TLm[t].min} ${TLm[t].max} ${q.dia} 0\n`; }
+  s += "\n[PIPES]\n;ID N1 N2 Length Diam(mm) Rough MinorLoss Status\n";
+  for (const k of LKS){ const p = net.pipes[k], st = (closedLinks.indexOf(k) >= 0 && closeE === 0) ? "Closed" : (p.cv ? "CV" : "Open"); s += ` ${k} ${TOPO[k][0]} ${TOPO[k][1]} ${p.L} ${p.D * 1000} ${p.C} ${p.K} ${st}\n`; }
+  s += "\n[PUMPS]\n"; for (let i = 1; i <= 4; i++) s += ` P${i} R1 J1 HEAD 1\n`;
+  s += "\n[CURVES]\n;ID X Y\n"; for (const c of cu) s += ` 1 ${c[0].toFixed(3)} ${c[1].toFixed(3)}\n`;
+  s += "\n[PATTERNS]\n"; for (const [id, arr] of [["PA", inp.dem1], ["PB", inp.dem2], ["PC", inp.dem3]]) for (let i = 0; i < arr.length; i += 6) s += ` ${id} ` + arr.slice(i, i + 6).map(v => (v * 3600).toFixed(4)).join(" ") + "\n";
+  s += "\n[STATUS]\n"; for (let i = 1; i <= 4; i++) if (i > inp.pumps[0]) s += ` P${i} Closed\n`;
+  s += "\n[CONTROLS]\n";
+  for (let k = 1; k < NSTEP; k++) if (inp.pumps[k] !== inp.pumps[k-1]) for (let i = 1; i <= 4; i++){ const was = i <= inp.pumps[k-1], now = i <= inp.pumps[k]; if (was !== now) s += ` LINK P${i} ${now ? "OPEN" : "CLOSED"} AT TIME ${(k / 6).toFixed(4)}\n`; }
+  for (const cl of closedLinks){
+    if (closeE > 0) s += ` LINK ${cl} CLOSED AT TIME ${closeE}\n`;
+    if (openStep != null) s += ` LINK ${cl} OPEN AT TIME ${(openStep / 6).toFixed(4)}\n`;
+  }
+  s += "\n[TIMES]\n Duration 48:00\n Hydraulic Timestep 0:10\n Quality Timestep 0:10\n Pattern Timestep 0:10\n Pattern Start 0:00\n Report Timestep 0:10\n Report Start 0:00\n Start ClockTime 12 am\n Statistic None\n";
+  s += "\n[REPORT]\n Status No\n Summary No\n\n[OPTIONS]\n Units CMH\n Headloss H-W\n Specific Gravity 1\n Viscosity 1\n Trials 100\n Accuracy 0.0001\n Unbalanced Continue 10\n Demand Multiplier 1\n Demand Model PDA\n Minimum Pressure 0\n Required Pressure 15\n Pressure Exponent 0.5\n Emitter Exponent 0.5\n Quality None\n Tolerance 0.01\n";
+  s += "\n[COORDINATES]\n"; for (const n in POS) if (n !== "JD1" || true) s += ` ${n === "TA" ? "TA" : n} ${POS[n][0]} ${(480 - POS[n][1])}\n`;
+  return s.replace(" JD1 640 408", " JD1 640 408") + "\n[END]\n";
+}
+function series(rec){
+  const o = {lvl: rec.map(r => r.lvl), lvlA: rec.map(r => r.lvlA), lvlM: rec.map(r => r.lvlM), sup: rec.map(r => r.d1[1] + r.d2[1] + r.d3[1]), q: {}, p: {}};
+  for (const k of LKS.concat(["PS"])) o.q[k] = rec.map(r => r.q[k]);
+  for (const n of FREE) o.p[n] = rec.map(r => r.p[n]);
+  return o;
+}
+function currentBundle(){
+  const R = runAll(), ib = buildInp(null, 0, null, R), ii = buildInp(S.iso, S.closeE, R.openStep, R);
+  return {kind: "wsim-epanet-input", version: 3, hash: djb(ib + ii), inp_base: ib, inp_iso: ii, iso: S.iso.join("+"), limits: (function(){ const T = tankLimits(); return {T1: [T.T1.min, T.T1.max], TA: [T.TA.min, T.TA.max], TM: [T.TM.min, T.TM.max]}; })(), mine: {base: series(R.base), iso: series(R.iso)}};
+}
+function compareSets(mine, ep, recMine){
+  const TL = tankLimits(), nearB = l => l > TL.T1.max - 0.03 || l < TL.T1.min + 0.03, nearA = l => l > TL.TA.max - 0.03 || l < TL.TA.min + 0.03, nearM = l => l > TL.TM.max - 0.03 || l < TL.TM.min + 0.03;
+  const mask = mine.lvl.map((l, i) => !(recMine[i].flagB || recMine[i].flagA || recMine[i].flagM || nearM(mine.lvlM[i]) || nearM(ep.lvlM[i]) || nearB(l) || nearB(ep.lvl[i]) || nearA(mine.lvlA[i]) || nearA(ep.lvlA[i])));
+  const used = mask.filter(Boolean).length, out = {used, rows: []};
+  const mx = (a, b) => { let m = 0; for (let i = 0; i < a.length; i++) if (mask[i]) m = Math.max(m, Math.abs(a[i] - b[i])); return m; };
+  out.rows.push({name: "B지자체 배수지 수위 (m)", diff: mx(mine.lvl, ep.lvl), tol: 0.20, unit: "m"});
+  out.rows.push({name: "C지자체 배수지 수위 (m)", diff: mx(mine.lvlM, ep.lvlM), tol: 0.20, unit: "m"});
+  out.rows.push({name: "A지자체 배수지 수위 (m)", diff: mx(mine.lvlA, ep.lvlA), tol: 0.20, unit: "m"});
+  out.rows.push({name: "공급량 합계 (m³/h)", diff: mx(mine.sup, ep.sup), tol: 0.03 * Math.max.apply(null, mine.sup), unit: "m³/h"});
+  for (const k of ["PS"].concat(LKS)){ const peak = Math.max.apply(null, mine.q[k].map(Math.abs)); out.rows.push({name: (k === "PS" ? "가압장 송수량" : LBL[k] + " 유량") + " (m³/h)", diff: mx(mine.q[k], ep.q[k]), tol: Math.max(0.03 * peak, 5), unit: "m³/h"}); }
+  for (const n of FREE) out.rows.push({name: n + " 압력 (kg/cm²)", diff: mx(mine.p[n], ep.p[n]) / KGCM, tol: 0.20, unit: "kg/cm²"});
+  return out;
+}
+let EPRES = null;
+function verifyLive(){
+  const R = runAll(); let mb = 0, zero = 0, pe = 0;
+  for (const rec of [R.base, R.iso]) for (const r of rec){ mb = Math.max(mb, Math.abs(r.mb)); if (r.np > 0) pe = Math.max(pe, Math.abs(r.headJ1 - pumpHead(r.q.PS / 3600, r.np, CFG.pump))); }
+  R.iso.forEach((r, k) => { if (isClosedAt(k)) for (const c of S.iso) zero = Math.max(zero, Math.abs(r.q[c])); });
+  const Lh = 5000, Dh = 0.9, Qh = 0.5, hand = 10.67 * Lh * Math.pow(Qh, NEXP) / (Math.pow(130, NEXP) * Math.pow(Dh, 4.87));
+  const rr = 10.67 * Lh / (Math.pow(130, NEXP) * Math.pow(Dh, 4.87)); let lo = 0, hi = 100; for (let i = 0; i < 80; i++){ const m = (lo + hi) / 2; if (qOfDh(m, rr, 0) < Qh) lo = m; else hi = m; }
+  // 부차손실 단일관: K=2, D=0.5, Q=0.2 m3/s  -> h = K v^2/2g (마찰 제외 위해 L=0 에 가까운 관)
+  const Dm = 0.5, Ar = Math.PI * Dm * Dm / 4, Qm = 0.2, handK = 2 * Math.pow(Qm / Ar, 2) / (2 * 9.80665), kmv = 2 / (2 * 9.80665 * Ar * Ar);
+  lo = 0; hi = 100; for (let i = 0; i < 80; i++){ const m = (lo + hi) / 2; if (qOfDh(m, 1e-12, kmv) < Qm) lo = m; else hi = m; }
+  let rev = 0; for (const rec of [R.base, R.iso]) for (const r of rec) for (const k of LKS) if (CFG.pipes[k].cv) rev = Math.max(rev, -r.q[k]);
+  const flows = Math.max(R.resB, R.resI);
+  return {mb, zero, rev, pe, hand, model: (lo + hi) / 2 > 0 ? (function(){ let l = 0, h = 100; for (let i = 0; i < 80; i++){ const m = (l + h) / 2; if (qOfDh(m, rr, 0) < Qh) l = m; else h = m; } return (l + h) / 2; })() : 0, handK, modelK: (lo + hi) / 2, res: flows};
+}
+function updateVer(){
+  const v = verifyLive(), ok = c => c ? '<span class="pass">통과</span>' : '<span class="fail">확인 필요</span>';
+  const tA = Math.PI * Math.pow(CFG.tanks.TA.dia, 2) / 4, tB = Math.PI * Math.pow(CFG.tanks.T1.dia, 2) / 4, tM = Math.PI * Math.pow(CFG.tanks.TM.dia, 2) / 4;
+  let h = `<h3>수리 계산식과 교차검증</h3>
+  <h4>1. 사용한 수리 계산식</h4>
+  <span class="eq">마찰손실 (Hazen-Williams): h<sub>f</sub> = 10.67 · L · Q<sup>1.852</sup> / ( C<sup>1.852</sup> · D<sup>4.87</sup> )   [L: 연장 m, D: 관경 m, Q: m³/s, C: 조도계수]</span>
+  <span class="eq">부차손실: h<sub>m</sub> = K · v² / (2g),  v = Q / (π D²/4)   [K: 구간 안 밸브·굴곡부 합계 계수]</span>
+  <span class="eq">구간 총손실: h = h<sub>f</sub> + h<sub>m</sub>   (관마다 유량에 대해 풀어서 사용)</span>
+  <span class="eq">절점 연속식: Σ 유입 − Σ 유출 − 수요 = 0  (모든 접속점, 10분마다)</span>
+  <span class="eq">배수지 수지: Δ수위 = (유입 − 유출)·Δt / A   [A배수지 ${fmt(tA)} m², C배수지 ${fmt(tM)} m², B배수지 ${fmt(tB)} m², Δt = 600 s, LWL~HWL 범위]</span>
+  <span class="eq">압력의존 수요: 공급 = 수요 · √(P / 15 m)   (P < 15 m이면 감소)</span>
+  <span class="eq">송수펌프 (병렬 n대): 1대 H = H0 − k·q²,  Q = n·q,  접속점 J1 수두 = Hs + H</span>
+  <span class="eq">압력 환산: 1 kg/cm² = 수두 10 m</span>
+  <h4>2. 자체 점검 (지금 선택한 조건으로 방금 계산한 결과)</h4>
+  <table class="g"><tr><th>점검 항목</th><th>결과</th><th>판정</th></tr>
+  <tr><td>마찰손실: 단일관 (L=5 km, D=0.9 m, Q=0.5 m³/s) 코드 vs 식 직접 계산</td><td>코드 ${v.model.toFixed(3)} m / 식 ${v.hand.toFixed(3)} m</td><td>${ok(Math.abs(v.model - v.hand) < 0.005)}</td></tr>
+  <tr><td>부차손실: K=2, D=0.5 m, Q=0.2 m³/s 코드 vs K·v²/2g</td><td>코드 ${v.modelK.toFixed(3)} m / 식 ${v.handK.toFixed(3)} m</td><td>${ok(Math.abs(v.modelK - v.handK) < 0.005)}</td></tr>
+  <tr><td>물수지 (송수량 − 공급량 − 세 배수지 저류변화) 최대 오차, 288스텝×2</td><td>${v.mb.toExponential(1)} m³/h</td><td>${ok(v.mb < 0.5)}</td></tr>
+  <tr><td>절점 연속식 잔차 최대값</td><td>${v.res.toExponential(1)} m³/s</td><td>${ok(v.res < 1e-6)}</td></tr>
+  <tr><td>밸브를 닫은 구간(${isoLabel()})의 유량</td><td>${v.zero.toFixed(3)} m³/h</td><td>${ok(v.zero < 0.01)}</td></tr>
+  <tr><td>역류 차단 관의 역방향 유량 최대값</td><td>${Math.max(0, v.rev).toFixed(3)} m³/h</td><td>${ok(v.rev < 0.05)}</td></tr>
+  <tr><td>펌프곡선 일치 (해석 수두 vs 곡선식), 최대 차이</td><td>${v.pe.toExponential(1)} m</td><td>${ok(v.pe < 0.01)}</td></tr></table>
+  <div class="msg">위 점검은 <b>같은 식으로 만든 프로그램의 자체 점검</b>입니다. 계산식 자체가 맞는지, 다른 프로그램과 같은 값이 나오는지는 아래 EPANET 비교로 확인해야 합니다.</div>
+  <div class="msg ok" id="devrec"></div>
+  <h4>3. EPANET 교차검증</h4>
+  EPANET은 이 화면 안에서 돌릴 수 없어서, <b>같은 관망·같은 조건을 EPANET 입력파일로 내보내고, EPANET(WNTR)에서 돌린 결과를 다시 불러와</b> 비교합니다. 결과가 안 맞으면 안 맞는 대로 표시됩니다.
+  <ol>
+    <li>[비교용 입력 내보내기]로 <code>epanet_input.json</code>을 받습니다. (현재 조건: 1일차 ${S.day1 === "weekday" ? "평일" : "주말"} / 2일차 ${S.day2 === "weekday" ? "평일" : "주말"}, 수요 ${Math.round(S.scale*100)}%, 사고 ${isoLabel()}, 펌프 ${CFG.pumpsD}/${CFG.pumpsN}대)</li>
+    <li>같은 폴더에 <code>compare_epanet.py</code>를 두고 <code>python compare_epanet.py epanet_input.json</code>을 실행합니다. (<code>pip install wntr</code> 필요)</li>
+    <li>생기는 <code>epanet_result.json</code>을 [EPANET 결과 불러오기]로 읽습니다.</li>
+  </ol>
+  <div class="row"><button class="t pri" id="btn-epin">비교용 입력 내보내기 (JSON)</button><button class="t" id="btn-inpb">정상 .inp</button><button class="t" id="btn-inpi">사고 .inp</button>
+  <label class="t" style="cursor:pointer">EPANET 결과 불러오기<input type="file" id="file-ep" accept=".json" style="display:none"></label></div>
+  <small>.inp 파일은 EPANET 프로그램(데스크톱)에서 바로 열어 볼 수도 있습니다. 가압장 펌프는 P1~P4로 들어 있고 운전 대수는 시간 제어로 바뀝니다.</small>
+  <div id="epbox"></div>
+  <h4>4. 해석 범위와 한계</h4>
+  가상 관망이며, 일치 여부는 "이 가상 관망에서 같은 입력일 때 EPANET과 같은 값이 나오는가"까지만 보여줍니다. 실제 시설 검증에는 실측 압력·유량 자료가 필요합니다. 배수지가 가득 차거나(HWL) 비는(LWL) 구간은 EPANET과 처리 방식이 달라 비교에서 뺍니다. 펌프곡선은 가정값이고, 수격(과도 현상)과 누수량은 반영하지 않았습니다.`;
+  $("verbox").innerHTML = h; $("devrec").textContent = DEV_NOTE;
+  $("btn-epin").onclick = () => download("epanet_input.json", JSON.stringify(currentBundle()));
+  $("btn-inpb").onclick = () => download("정상.inp", currentBundle().inp_base);
+  $("btn-inpi").onclick = () => download("사고_" + S.iso.join("+") + ".inp", currentBundle().inp_iso);
+  $("file-ep").onchange = e => { const f = e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { try { EPRES = JSON.parse(rd.result); } catch(err){ EPRES = {error: "파일을 읽지 못했습니다"}; } showEp(); }; rd.readAsText(f); e.target.value = ""; };
+  showEp();
+}
+function showEp(){
+  const box = $("epbox"); if (!box) return;
+  if (!EPRES){ box.innerHTML = '<div class="msg">EPANET 비교: <b>미수행</b> (결과 파일을 아직 불러오지 않았습니다)</div>'; return; }
+  if (EPRES.error){ box.innerHTML = '<div class="msg bad">' + EPRES.error + '</div>'; return; }
+  const b = currentBundle();
+  if (EPRES.hash !== b.hash){ box.innerHTML = '<div class="msg bad">불러온 결과의 조건이 지금 화면의 조건과 다릅니다. 조건을 바꿨다면 입력을 다시 내보내 EPANET을 다시 실행하세요.</div>'; return; }
+  const R = runAll(); let h = '<div class="msg ok">EPANET 결과를 불러왔습니다 (조건 일치 확인).</div>', allpass = true;
+  for (const [key, title, rec] of [["base", "정상 운영", R.base], ["iso", "사고 구간 격리 (" + isoLabel() + ")", R.iso]]){
+    const c = compareSets(b.mine[key], EPRES[key], rec);
+    h += `<h4>${title} — 비교한 시각 ${c.used}/${NSTEP}개 (배수지 HWL·LWL 도달 구간 제외)</h4><table class="g"><tr><th>항목</th><th>최대 차이</th><th>허용 기준</th><th>판정</th></tr>`;
+    for (const r of c.rows){ const p = r.diff <= r.tol; if (!p) allpass = false; h += `<tr><td>${r.name}</td><td>${r.diff.toFixed(r.unit === "m³/h" ? 1 : 3)} ${r.unit}</td><td>${r.tol.toFixed(r.unit === "m³/h" ? 1 : 3)} ${r.unit}</td><td>${p ? '<span class="pass">일치</span>' : '<span class="fail">차이 큼</span>'}</td></tr>`; }
+    h += "</table>"; if (c.used < 24) allpass = false;
+  }
+  h = (allpass ? '<div class="msg ok"><b>종합: 모든 항목이 허용 기준 이내입니다.</b> 이 가상 관망·이 조건에서 EPANET과 같은 값으로 볼 수 있습니다.</div>' : '<div class="msg bad"><b>종합: 허용 기준을 넘는 항목이 있습니다.</b> 아래 표를 확인하세요. (비교 구간이 너무 적어도 이렇게 표시됩니다)</div>') + h;
+  box.innerHTML = h;
+}
+const DEV_NOTE = "[개발 중 점검 기록 — 실제로 실행한 것만 기재]\n1) 독립 구현 대조: 브라우저 해석기(JS)와 별도로 작성한 파이썬(scipy) 해석기를 같은 입력(기본값, 48시간, A·B·C 세 지자체, 배수지 3개, 역류 차단 켬)으로 돌려 비교함. 정상, A-1, B-2a 격리 3개 조건에서 배수지 수위·송수량·구간 유량·접속점 압력수두의 최대 차이는 소수점 4째 자리 이하였음(C지자체 공급량 자체는 비교 항목에 넣지 않았으나 C배수지 수위와 C분기 유량은 비교됨). A-1+B-2b를 동시에 격리한 극단 조건은 수위는 같았으나 가압장 송수량이 최대 829 m³/h 달랐음 — 파이썬 쪽이 이런 퇴화 조건에서 수렴하지 못한 것으로 보이나 확인하지 못했고, JS 쪽은 절점 잔차 1e-9, 물수지 오차 1.7e-3 m³/h 이내였음. 이 조건의 일치는 검증되지 않음.\n2) 이는 같은 수식(Hazen-Williams+부차손실, 압력의존 수요, 펌프곡선, 역류 차단, 배수지 물수지)을 두 번 구현해 구현 오류가 없는지 확인한 것이며, EPANET과의 비교는 아님.\n3) EPANET(WNTR) 비교는 이 개발 환경에서 실행하지 못했음(미수행). compare_epanet.py로 사용자 PC에서 실행 후 결과 불러오기 필요.\n4) 수렴을 위해 두 곳을 EPANET 식에서 약간 바꿈: 접속점 압력이 1.5 m 미만일 때 수요율, 펌프 차단수두 2 m 이내의 유량(둘 다 기울기가 유한한 2차식). 정상 운영 구간에서는 영향 없음.";
+
+
+bind();
+refresh();
+(function(){var h=(location.hash||"").replace("#","");var b=document.querySelector('#nav button[data-tab="'+h+'"]');if(b)b.click();})();
+statusSave(savedStr?"저장된 값을 불러왔습니다":"임시값으로 시작했습니다 (저장하려면 [저장])");
+
+</script></body></html>
